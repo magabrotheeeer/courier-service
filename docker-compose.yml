@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:15 # Официальный образ PostgreSQL
+    container_name: my-postgres # Имя контейнера
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER} # Имя пользователя БД
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD} # Пароль (замените на свой!)
+      POSTGRES_DB: ${POSTGRES_DB} # База данных, создаваемая при запуске
+    volumes:
+      - pgdata:/var/lib/postgresql/data # Хранилище данных
+    ports:
+      - "${POSTGRES_PORT}:5432" # Проброс порта: хост:контейнер
+
+volumes:
+  pgdata: # Объявление Named Volume

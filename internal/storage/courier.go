@@ -2,12 +2,12 @@ package storage
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/models"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/lib/pq"
 )
 
 type Storage struct {
@@ -28,7 +28,11 @@ func (s *Storage) GetCourier(ctx context.Context, id int64) (*models.CourierResp
 	var res models.CourierResp
 	query := "SELECT id, name, phone, status FROM couriers WHERE id = $1"
 	row := s.db.QueryRow(ctx, query, id)
-	if err := row.Scan(&res.ID, &res.Name, &res.Phone, &res.Status); err != nil {
+	err := row.Scan(&res.ID, &res.Name, &res.Phone, &res.Status)
+	if err == pgx.ErrNoRows {
+		return nil, ErrNotFound
+	}
+	if err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -53,11 +57,12 @@ func (s *Storage) ListCouriers(ctx context.Context) ([]*models.CourierResp, erro
 }
 
 func (s *Storage) CreateCourier(ctx context.Context, model *models.CourierReq) error {
-	query := "INSERT INTO couriers (id, name, phone, status) VALUES ($1, $2, $3, $4)"
-	_, err := s.db.Exec(ctx, query, &model.ID, &model.Name, &model.Phone, &model.Status)
+	query := "INSERT INTO couriers (name, phone, status) VALUES ($1, $2, $3)"
+	_, err := s.db.Exec(ctx, query, &model.Name, &model.Phone, &model.Status)
 	if err != nil {
-		if pqErr, ok := err.(*pq.Error); ok {
-			if pqErr.Code == "23505" {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) {
+			if pgErr.Code == "23505" {
 				return ErrConflict
 			}
 		}
@@ -68,25 +73,11 @@ func (s *Storage) CreateCourier(ctx context.Context, model *models.CourierReq) e
 }
 
 func (s *Storage) UpdateCourier(ctx context.Context, model *models.CourierReq) error {
-	query := "INSERT INTO couriers (name, phone, status, updated_at) VALUES ($1, $2, $3, $4) WHERE id=$5"
+	query := "UPDATE couriers SET name=$1, phone=$2, status=$3, updated_at=$4 WHERE id=$5"
 	_, err := s.db.Exec(ctx, query, &model.Name, &model.Phone, &model.Status, &model.UpdatedAt, &model.ID)
 	if err != nil {
 		return err
 	}
 
-	return nil
-}
-
-func (s *Storage) FindCourierByID(ctx context.Context, id int64) error {
-	query := "SELECT id, name, phone, status FROM couriers WHERE id = $1"
-	row := s.db.QueryRow(ctx, query, id)
-	var courier models.CourierResp
-	err := row.Scan(&courier.ID, &courier.Name, &courier.Phone, &courier.Status)
-	if errors.Is(err, sql.ErrNoRows) {
-		return ErrNotFound
-	}
-	if err != nil {
-		return err
-	}
 	return nil
 }

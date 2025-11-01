@@ -3,7 +3,7 @@ package models
 import "time"
 
 type CourierReq struct {
-	ID        int       `json:"id"`
+	ID        int       `json:"id,omitempty"`
 	Name      string    `json:"name"`
 	Phone     string    `json:"phone"`
 	Status    string    `json:"status"`
@@ -12,8 +12,8 @@ type CourierReq struct {
 }
 
 type CourierResp struct {
-	ID        int       `json:"id"`
-	Name      string    `json:"name"`
-	Phone     string    `json:"phone"`
-	Status    string    `json:"status"`	
+	ID     int    `json:"id"`
+	Name   string `json:"name"`
+	Phone  string `json:"phone"`
+	Status string `json:"status"`
 }

@@ -16,7 +16,6 @@ import (
 )
 
 type Storage interface {
-	FindCourierByID(ctx context.Context, id int64) error
 	GetCourier(ctx context.Context, id int64) (*models.CourierResp, error)
 	ListCouriers(ctx context.Context) ([]*models.CourierResp, error)
 	CreateCourier(ctx context.Context, model *models.CourierReq) error
@@ -58,19 +57,13 @@ func (a *API) getCourier(w http.ResponseWriter, r *http.Request) {
 		response.WriteError(w, http.StatusBadRequest)
 		return
 	}
-	err = a.storage.FindCourierByID(r.Context(), int64(id))
+	res, err := a.storage.GetCourier(r.Context(), int64(id))
 	if err == storage.ErrNotFound {
 		zap.L().Error("courier is not found")
 		//не было указано, что нужно выводить текст ошибки пользователю
 		response.WriteError(w, http.StatusNotFound)
 		return
 	}
-	if err != nil {
-		zap.L().Error(err.Error())
-		response.WriteError(w, http.StatusInternalServerError)
-		return
-	}
-	res, err := a.storage.GetCourier(r.Context(), int64(id))
 	if err != nil {
 		zap.L().Error(err.Error())
 		response.WriteError(w, http.StatusInternalServerError)
@@ -83,8 +76,7 @@ func (a *API) getCourier(w http.ResponseWriter, r *http.Request) {
 func (a *API) listCouriers(w http.ResponseWriter, r *http.Request) {
 	res, err := a.storage.ListCouriers(r.Context())
 	if err != nil {
-		zap.L().Error("courier with that number is exist")
-		//не было указано, что нужно выводить текст ошибки пользователю
+		zap.L().Error(err.Error())
 		response.WriteError(w, http.StatusInternalServerError)
 		return
 	}
@@ -141,7 +133,7 @@ func (a *API) updateCourier(w http.ResponseWriter, r *http.Request) {
 		response.WriteError(w, http.StatusBadRequest)
 		return
 	}
-	err := a.storage.FindCourierByID(r.Context(), int64(req.ID))
+	_, err := a.storage.GetCourier(r.Context(), int64(req.ID))
 	if err == storage.ErrNotFound {
 		zap.L().Error("courier is not found")
 		//не было указано, что нужно выводить текст ошибки пользователю

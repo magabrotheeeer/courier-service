@@ -27,7 +27,7 @@ func InitPool(ctx context.Context) *pgxpool.Pool {
 
 	err = pool.Ping(ctx)
 	if err != nil {
-		zap.L().Fatal("fail to ping db")
+		zap.L().Fatal(err.Error())
 	}
 
 	return pool

@@ -53,14 +53,12 @@ func (a *API) getCourier(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.Atoi(chi.URLParam(r, "id"))
 	if err != nil {
 		zap.L().Error("id is not valid")
-		//не было указано, что нужно выводить текст ошибки пользователю
 		response.WriteError(w, http.StatusBadRequest)
 		return
 	}
 	res, err := a.storage.GetCourier(r.Context(), int64(id))
 	if err == storage.ErrNotFound {
 		zap.L().Error("courier is not found")
-		//не было указано, что нужно выводить текст ошибки пользователю
 		response.WriteError(w, http.StatusNotFound)
 		return
 	}
@@ -91,20 +89,17 @@ func (a *API) createCourier(w http.ResponseWriter, r *http.Request) {
 	var req models.CourierReq
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		zap.L().Error("bad request")
-		//не было указано, что нужно выводить текст ошибки пользователю
 		response.WriteError(w, http.StatusBadRequest)
 		return
 	}
 	if !utils.ValidateModelCourier(&req) {
 		zap.L().Error("bad request")
-		//не было указано, что нужно выводить текст ошибки пользователю
 		response.WriteError(w, http.StatusBadRequest)
 		return
 	}
 	err := a.storage.CreateCourier(r.Context(), &req)
 	if err == storage.ErrConflict {
 		zap.L().Error("courier with that number is exist")
-		//не было указано, что нужно выводить текст ошибки пользователю
 		response.WriteError(w, http.StatusConflict)
 		return
 	}
@@ -123,13 +118,11 @@ func (a *API) updateCourier(w http.ResponseWriter, r *http.Request) {
 	var req models.CourierReq
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		zap.L().Error("bad request")
-		//не было указано, что нужно выводить текст ошибки пользователю
 		response.WriteError(w, http.StatusBadRequest)
 		return
 	}
 	if !utils.ValidateModelCourier(&req) {
 		zap.L().Error("bad request")
-		//не было указано, что нужно выводить текст ошибки пользователю
 		response.WriteError(w, http.StatusBadRequest)
 		return
 	}
@@ -137,13 +130,11 @@ func (a *API) updateCourier(w http.ResponseWriter, r *http.Request) {
 	err := a.storage.UpdateCourier(r.Context(), &req)
 	if err == storage.ErrNotFound {
 		zap.L().Error("courier is not found")
-		//не было указано, что нужно выводить текст ошибки пользователю
 		response.WriteError(w, http.StatusNotFound)
 		return
 	}
 	if err == storage.ErrConflict {
 		zap.L().Error("courier with that number is exist")
-		//не было указано, что нужно выводить текст ошибки пользователю
 		response.WriteError(w, http.StatusConflict)
 		return
 	}

@@ -38,17 +38,17 @@ func (s *Storage) GetCourier(ctx context.Context, id int64) (*models.CourierResp
 	return &res, nil
 }
 
-// TODO отличать ошибки между друг другом
 func (s *Storage) ListCouriers(ctx context.Context) ([]*models.CourierResp, error) {
 	var res []*models.CourierResp
 	query := "SELECT id, name, phone, status FROM couriers"
-	// ошибку игнорирую, так как в задании не было указано
-	rows, _ := s.db.Query(ctx, query)
+	rows, err := s.db.Query(ctx, query)
+	if err != nil {
+		return nil, err
+	}
 	defer rows.Close()
 	for rows.Next() {
 		var model models.CourierResp
-		// ошибку игнорирую, так как в задании не было указано
-		if err := rows.Scan(&model.ID, model.Name, &model.Phone, &model.Status); err != nil {
+		if err := rows.Scan(&model.ID, &model.Name, &model.Phone, &model.Status); err != nil {
 			return nil, err
 		}
 		res = append(res, &model)

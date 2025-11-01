@@ -9,13 +9,24 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handlers"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/api"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/storage"
 	"github.com/joho/godotenv"
 	"github.com/spf13/pflag"
+	"go.uber.org/zap"
 )
 
 func main() {
+	ctx := context.Background()
+	logger, err := zap.NewProduction()
+	if err != nil {
+		log.Fatal("Failed to create logger: ", err)
+	}
+	defer logger.Sync()
+	zap.ReplaceGlobals(logger)
+
 	_ = godotenv.Load()
+	
 	envPort := os.Getenv("PORT")
 	port := pflag.StringP("port", "p", "", "HTTP server port")
 	pflag.Parse()
@@ -25,10 +36,11 @@ func main() {
 	}
 
 	if *port == "" {
-		log.Fatal("PORT must be specified either in .env or via --port number")
+		logger.Fatal("PORT must be specified either in .env or via --port number")
 	}
-
-	router := handlers.RegisterRoutes()
+	storage := storage.New(ctx)
+	API := api.New(storage)
+	router := API.RegisterRoutes()
 	srv := &http.Server{
 		Addr:    ":" + *port,
 		Handler: router,
@@ -38,20 +50,37 @@ func main() {
 	defer stop()
 
 	go func() {
-		log.Printf("Starting server on port: %s", *port)
+		logger.Info("Starting server on port",
+			zap.String("port", *port),
+			zap.String("address", srv.Addr),
+		)
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			log.Fatalf("Server error: %v", err)
+			logger.Fatal("Server error",
+				zap.Error(err),
+				zap.String("address", srv.Addr),
+			)
 		}
 	}()
 
 	<-ctx.Done()
-	log.Print("Shutting down service-courier")
+	logger.Info("Shutting down service-courier",
+		zap.String("service", "service-courier"),
+	)
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
 	if err := srv.Shutdown(shutdownCtx); err != nil {
-		log.Printf("Graceful shutdown failed: %v", err)
-		srv.Close()
+		logger.Error("Graceful shutdown failed",
+			zap.Error(err),
+			zap.Duration("timeout", 5*time.Second),
+		)
+		if closeErr := srv.Close(); closeErr != nil {
+			logger.Error("Forced close failed",
+				zap.Error(closeErr),
+			)
+		}
+	} else {
+		logger.Info("Server shutdown completed successfully")
 	}
 }

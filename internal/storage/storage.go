@@ -2,51 +2,48 @@ package storage
 
 import (
 	"context"
-	"log"
+	"fmt"
+	"os"
 	"time"
 
-	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/models"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/joho/godotenv"
+	"go.uber.org/zap"
 )
 
-type Storage struct {
-	db *pgxpool.Pool
-}
-
-func InitConnection(ctx context.Context) *Storage {
+func InitPool(ctx context.Context) *pgxpool.Pool {
 	cfg, err := pgxpool.ParseConfig(getConnectionString())
 	if err != nil {
-		log.Fatal(err)
+		zap.L().Fatal(err.Error())
 	}
 	cfg.MaxConns = 10
 	cfg.MaxConnLifetime = time.Hour
-	cfg.MinConns = 1
+	cfg.MinConns = 5
 
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
-		log.Fatal(err)
+		zap.L().Fatal(err.Error())
 	}
 
-	return &Storage{db: pool}
+	err = pool.Ping(ctx)
+	if err != nil {
+		zap.L().Fatal("fail to ping db")
+	}
+
+	return pool
 }
 
-func (s *Storage) GetCourier(ctx context.Context, id int64) *models.Courier {
-	query := "SELECT * FROM couriers WHERE id = $1"
-	res := s.db.QueryRow(ctx, query, id)
+func getConnectionString() string {
+	err := godotenv.Load()
+	if err != nil {
+		zap.L().Fatal("error loading .env file")
+	}
 
-}
+	host := os.Getenv("POSTGRES_HOST")
+	port := os.Getenv("POSTGRES_PORT")
+	user := os.Getenv("POSTGRES_USER")
+	password := os.Getenv("POSTGRES_PASSWORD")
+	dbname := os.Getenv("POSTGRES_DB")
 
-func (s *Storage) ListCouriers(ctx context.Context) []*models.Courier {
-	query := "SELECT * FROM couriers"
-	rows := s.db.QueryRow(ctx, query)
-
-}
-
-func (s *Storage) CreateCourier(ctx context.Context, model *models.Courier) {
-	query := "INSERT INTO couriers (id, name, phone, status) VALUES ($1, $2, $3, $4)"
-	_, err := s.db.Exec(ctx, query, &model.ID, &model.Name, &model.Phone, &model.Status)
-}
-
-func (s *Storage) UpdateCourier(ctx context.Context, model *models.Courier) {
-	
+	return fmt.Sprintf("postgres://%s:%s@%s:%s/%s", user, password, host, port, dbname)
 }

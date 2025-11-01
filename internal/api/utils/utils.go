@@ -7,7 +7,7 @@ import (
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/models"
 )
 
-func ValidateModelCourier(model *models.Courier) bool {
+func ValidateModelCourier(model *models.CourierReq) bool {
 	if model == nil {
 		return false
 	}

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/api/response"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/api/utils"
@@ -15,10 +16,10 @@ import (
 
 type Storage interface {
 	FindCourierByID(ctx context.Context, id int64) bool
-	GetCourier(ctx context.Context, id int64) (*models.Courier, error)
-	ListCouriers(ctx context.Context) []*models.Courier
-	CreateCourier(ctx context.Context, model *models.Courier) error
-	UpdateCourier(ctx context.Context, model *models.Courier) error
+	GetCourier(ctx context.Context, id int64) (*models.CourierResp, error)
+	ListCouriers(ctx context.Context) []*models.CourierResp
+	CreateCourier(ctx context.Context, model *models.CourierReq) error
+	UpdateCourier(ctx context.Context, model *models.CourierReq)
 }
 
 type API struct {
@@ -52,11 +53,13 @@ func (a *API) getCourier(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.Atoi(chi.URLParam(r, "id"))
 	if err != nil {
 		zap.L().Error("id is not valid")
+		//не было указано, что нужно выводить текст ошибки пользователю
 		response.WriteError(w, http.StatusBadRequest)
 		return
 	}
 	if !a.storage.FindCourierByID(r.Context(), int64(id)) {
 		zap.L().Error("courier is not found")
+		//не было указано, что нужно выводить текст ошибки пользователю
 		response.WriteError(w, http.StatusNotFound)
 		return
 	}
@@ -74,19 +77,22 @@ func (a *API) listCouriers(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) createCourier(w http.ResponseWriter, r *http.Request) {
-	var req models.Courier
+	var req models.CourierReq
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		zap.L().Error("bad request")
+		//не было указано, что нужно выводить текст ошибки пользователю
 		response.WriteError(w, http.StatusBadRequest)
 		return
 	}
 	if !utils.ValidateModelCourier(&req) {
 		zap.L().Error("bad request")
+		//не было указано, что нужно выводить текст ошибки пользователю
 		response.WriteError(w, http.StatusBadRequest)
 		return
 	}
 	if err := a.storage.CreateCourier(r.Context(), &req); err != nil {
 		zap.L().Error("courier with that number is exist")
+		//не было указано, что нужно выводить текст ошибки пользователю
 		response.WriteError(w, http.StatusConflict)
 		return
 	}
@@ -96,22 +102,26 @@ func (a *API) createCourier(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) updateCourier(w http.ResponseWriter, r *http.Request) {
-	var req models.Courier
+	var req models.CourierReq
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		zap.L().Error("bad request")
+		//не было указано, что нужно выводить текст ошибки пользователю
 		response.WriteError(w, http.StatusBadRequest)
 		return
 	}
 	if !utils.ValidateModelCourier(&req) {
 		zap.L().Error("bad request")
+		//не было указано, что нужно выводить текст ошибки пользователю
 		response.WriteError(w, http.StatusBadRequest)
 		return
 	}
 	if !a.storage.FindCourierByID(r.Context(), int64(req.ID)) {
 		zap.L().Error("courier is not found")
+		//не было указано, что нужно выводить текст ошибки пользователю
 		response.WriteError(w, http.StatusNotFound)
 		return
 	}
+	req.UpdatedAt = time.Now()
 	a.storage.UpdateCourier(r.Context(), &req)
 	zap.L().Info("сourier was successfully updated")
 	response.WriteSuccess(w, http.StatusOK)

@@ -133,11 +133,18 @@ func (a *API) updateCourier(w http.ResponseWriter, r *http.Request) {
 		response.WriteError(w, http.StatusBadRequest)
 		return
 	}
-	_, err := a.storage.GetCourier(r.Context(), int64(req.ID))
+	req.UpdatedAt = time.Now()
+	err := a.storage.UpdateCourier(r.Context(), &req)
 	if err == storage.ErrNotFound {
 		zap.L().Error("courier is not found")
 		//не было указано, что нужно выводить текст ошибки пользователю
 		response.WriteError(w, http.StatusNotFound)
+		return
+	}
+	if err == storage.ErrConflict {
+		zap.L().Error("courier with that number is exist")
+		//не было указано, что нужно выводить текст ошибки пользователю
+		response.WriteError(w, http.StatusConflict)
 		return
 	}
 	if err != nil {
@@ -146,8 +153,6 @@ func (a *API) updateCourier(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	req.UpdatedAt = time.Now()
-	a.storage.UpdateCourier(r.Context(), &req)
 	zap.L().Info("сourier was successfully updated")
 	response.WriteSuccess(w, http.StatusOK)
 }

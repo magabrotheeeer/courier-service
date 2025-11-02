@@ -2,17 +2,14 @@ package storage
 
 import (
 	"context"
-	"fmt"
-	"os"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/joho/godotenv"
 	"go.uber.org/zap"
 )
 
-func InitPool(ctx context.Context) *pgxpool.Pool {
-	cfg, err := pgxpool.ParseConfig(getConnectionString())
+func InitPool(ctx context.Context, connection string) *pgxpool.Pool {
+	cfg, err := pgxpool.ParseConfig(connection)
 	if err != nil {
 		zap.L().Fatal(err.Error())
 	}
@@ -31,19 +28,4 @@ func InitPool(ctx context.Context) *pgxpool.Pool {
 	}
 
 	return pool
-}
-
-func getConnectionString() string {
-	err := godotenv.Load()
-	if err != nil {
-		zap.L().Fatal("error loading .env file")
-	}
-
-	host := os.Getenv("POSTGRES_HOST")
-	port := os.Getenv("POSTGRES_PORT")
-	user := os.Getenv("POSTGRES_USER")
-	password := os.Getenv("POSTGRES_PASSWORD")
-	dbname := os.Getenv("POSTGRES_DB")
-
-	return fmt.Sprintf("postgres://%s:%s@%s:%s/%s", user, password, host, port, dbname)
 }

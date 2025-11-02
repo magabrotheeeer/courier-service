@@ -92,8 +92,8 @@ func (a *API) createCourier(w http.ResponseWriter, r *http.Request) {
 		response.WriteError(w, http.StatusBadRequest)
 		return
 	}
-	if !utils.ValidateModelCourier(&req) {
-		zap.L().Error("bad request")
+	if err := utils.ValidateModelCourier(&req); err != nil {
+		zap.L().Error(err.Error())
 		response.WriteError(w, http.StatusBadRequest)
 		return
 	}
@@ -121,12 +121,12 @@ func (a *API) updateCourier(w http.ResponseWriter, r *http.Request) {
 		response.WriteError(w, http.StatusBadRequest)
 		return
 	}
-	if !utils.ValidateModelCourier(&req) {
-		zap.L().Error("bad request")
+	if err := utils.ValidateModelCourier(&req); err != nil {
+		zap.L().Error(err.Error())
 		response.WriteError(w, http.StatusBadRequest)
 		return
 	}
-	req.UpdatedAt = time.Now()
+	req.UpdatedAt = time.Now().UTC()
 	err := a.storage.UpdateCourier(r.Context(), &req)
 	if err == storage.ErrNotFound {
 		zap.L().Error("courier is not found")

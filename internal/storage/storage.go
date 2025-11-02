@@ -14,8 +14,8 @@ type Storage struct {
 	db *pgxpool.Pool
 }
 
-func New(context context.Context) *Storage {
-	db := InitPool(context)
+func New(context context.Context, connection string) *Storage {
+	db := InitPool(context, connection)
 	return &Storage{db: db}
 }
 

@@ -1,38 +1,44 @@
 package utils
 
 import (
+	"errors"
 	"strconv"
 	"strings"
 
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/models"
 )
 
-func ValidateModelCourier(model *models.CourierRequest) bool {
-	if model == nil {
-		return false
-	}
+var (
+	ErrNumberFirstSymbol = errors.New("number should start from '+'")
+	ErrNumberLen         = errors.New("number length should be 12")
+	ErrNumberDigits      = errors.New("number should contain only digits")
+	ErrStatus            = errors.New("status of courier can be only 'available', 'busy', 'paused'")
+	ErrName              = errors.New("name should have at least 1 symbol")
+)
+
+func ValidateModelCourier(model *models.CourierRequest) error {
 	if strings.TrimSpace(model.Name) == "" {
-		return false
+		return ErrName
 	}
-	if len(strings.TrimSpace(model.Phone)) != 12 {
-		return false
+	if len(model.Phone) != 12 {
+		return ErrNumberLen
 	}
 	if model.Phone[0] != '+' {
-		return false
+		return ErrNumberFirstSymbol
 	}
 	if _, err := strconv.Atoi(model.Phone[1:]); err != nil {
-		return false
+		return ErrNumberDigits
 	}
 	if !validateStatus(model.Status) {
-		return false
+		return ErrStatus
 	}
 
-	return true
+	return nil
 }
 
 // выделено в отдельную функцию, так как в будущем может быть дополнительная логика по статусам
 func validateStatus(status string) bool {
-	switch strings.TrimSpace(status) {
+	switch status {
 	case "available", "busy", "paused":
 		return true
 	default:

@@ -3,6 +3,7 @@ package storage
 import (
 	"context"
 	"errors"
+	"log/slog"
 
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/models"
 	"github.com/jackc/pgx/v5"
@@ -14,8 +15,8 @@ type Storage struct {
 	db *pgxpool.Pool
 }
 
-func New(context context.Context, connection string) *Storage {
-	db := InitPool(context, connection)
+func New(context context.Context, connection string, logger *slog.Logger) *Storage {
+	db := InitPool(context, connection, logger)
 	return &Storage{db: db}
 }
 

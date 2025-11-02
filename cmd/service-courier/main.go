@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"log/slog"
+	"os"
 	"os/signal"
 	"syscall"
 	"time"
@@ -10,18 +12,16 @@ import (
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/config"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/server"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/storage"
-	"github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/logger"
 )
 
 func main() {
 	ctx := context.Background()
-	logger := logger.Init()
-	defer logger.Sync()
+	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelDebug}))
 
 	cfg := config.MustLoad()
 
-	st := storage.New(ctx, cfg.DSN())
-	api := api.New(st)
+	st := storage.New(ctx, cfg.DSN(), logger)
+	api := api.New(st, logger)
 	srv := server.New(cfg.Port, api.RegisterRoutes(), logger)
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)

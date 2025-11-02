@@ -2,18 +2,19 @@ package server
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"time"
 
-	"go.uber.org/zap"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/sl"
 )
 
 type Server struct {
 	httpServer *http.Server
-	logger     *zap.Logger
+	logger     *slog.Logger
 }
 
-func New(port string, router http.Handler, logger *zap.Logger) *Server {
+func New(port string, router http.Handler, logger *slog.Logger) *Server {
 	return &Server{
 		httpServer: &http.Server{
 			Addr:    ":" + port,
@@ -24,24 +25,24 @@ func New(port string, router http.Handler, logger *zap.Logger) *Server {
 }
 
 func (s *Server) Start() {
-	s.logger.Info("Starting server", zap.String("address", s.httpServer.Addr))
+	s.logger.Info("Starting server", slog.String("address", s.httpServer.Addr))
 
 	if err := s.httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-		s.logger.Fatal("Server error", zap.Error(err))
+		s.logger.Error("Server error", sl.Err(err))
 	}
 }
 
 func (s *Server) Shutdown(timeout time.Duration) {
-	s.logger.Info("Shutting down server", zap.Duration("timeout", timeout))
+	s.logger.Info("Shutting down service-courier")
 
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 
 	if err := s.httpServer.Shutdown(ctx); err != nil {
-		s.logger.Error("Graceful shutdown failed", zap.Error(err))
+		s.logger.Error("Graceful shutdown failed", sl.Err(err))
 
 		if closeErr := s.httpServer.Close(); closeErr != nil {
-			s.logger.Error("Forced close failed", zap.Error(closeErr))
+			s.logger.Error("Forced close failed", sl.Err(closeErr))
 		}
 		return
 	}

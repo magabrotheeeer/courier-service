@@ -2,16 +2,19 @@ package storage
 
 import (
 	"context"
+	"log/slog"
+	"os"
 	"time"
 
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/sl"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"go.uber.org/zap"
 )
 
-func InitPool(ctx context.Context, connection string) *pgxpool.Pool {
+func InitPool(ctx context.Context, connection string, logger *slog.Logger) *pgxpool.Pool {
 	cfg, err := pgxpool.ParseConfig(connection)
 	if err != nil {
-		zap.L().Fatal(err.Error())
+		logger.Error("failed to parse config pgxpool: ", sl.Err(err))
+		os.Exit(1)
 	}
 	cfg.MaxConns = 10
 	cfg.MaxConnLifetime = time.Hour
@@ -19,12 +22,14 @@ func InitPool(ctx context.Context, connection string) *pgxpool.Pool {
 
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
-		zap.L().Fatal(err.Error())
+		logger.Error("failed to create pool: ", sl.Err(err))
+		os.Exit(1)
 	}
 
 	err = pool.Ping(ctx)
 	if err != nil {
-		zap.L().Fatal(err.Error())
+		logger.Error("failed to ping db: ", sl.Err(err))
+		os.Exit(1)
 	}
 
 	return pool

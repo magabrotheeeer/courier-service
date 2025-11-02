@@ -12,6 +12,7 @@ import (
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/api/utils"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/models"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/storage"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/sl"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -56,7 +57,7 @@ func (a *API) healthCheck(w http.ResponseWriter, r *http.Request) {
 func (a *API) getCourier(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.Atoi(chi.URLParam(r, "id"))
 	if err != nil {
-		a.logger.Error("id is not valid")
+		a.logger.Error("id is not valid", sl.Err(err))
 		response.WriteError(w, http.StatusBadRequest)
 		return
 	}
@@ -67,7 +68,7 @@ func (a *API) getCourier(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		a.logger.Error(err.Error())
+		a.logger.Error("internal error", sl.Err(err))
 		response.WriteError(w, http.StatusInternalServerError)
 		return
 	}
@@ -78,7 +79,7 @@ func (a *API) getCourier(w http.ResponseWriter, r *http.Request) {
 func (a *API) listCouriers(w http.ResponseWriter, r *http.Request) {
 	res, err := a.storage.ListCouriers(r.Context())
 	if err != nil {
-		a.logger.Error(err.Error())
+		a.logger.Error("internal error", sl.Err(err))
 		response.WriteError(w, http.StatusInternalServerError)
 		return
 	}
@@ -90,12 +91,12 @@ func (a *API) listCouriers(w http.ResponseWriter, r *http.Request) {
 func (a *API) createCourier(w http.ResponseWriter, r *http.Request) {
 	var req models.CourierRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		a.logger.Error("bad request")
+		a.logger.Error("bad request", sl.Err(err))
 		response.WriteError(w, http.StatusBadRequest)
 		return
 	}
 	if err := utils.ValidateModelCourier(&req); err != nil {
-		a.logger.Error(err.Error())
+		a.logger.Error("validation error", sl.Err(err))
 		response.WriteError(w, http.StatusBadRequest)
 		return
 	}
@@ -106,7 +107,7 @@ func (a *API) createCourier(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		a.logger.Error(err.Error())
+		a.logger.Error("internal error", sl.Err(err))
 		response.WriteError(w, http.StatusInternalServerError)
 		return
 	}
@@ -119,12 +120,12 @@ func (a *API) createCourier(w http.ResponseWriter, r *http.Request) {
 func (a *API) updateCourier(w http.ResponseWriter, r *http.Request) {
 	var req models.CourierRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		a.logger.Error("bad request")
+		a.logger.Error("bad request", sl.Err(err))
 		response.WriteError(w, http.StatusBadRequest)
 		return
 	}
 	if err := utils.ValidateModelCourier(&req); err != nil {
-		a.logger.Error(err.Error())
+		a.logger.Error("validation error", sl.Err(err))
 		response.WriteError(w, http.StatusBadRequest)
 		return
 	}
@@ -141,7 +142,7 @@ func (a *API) updateCourier(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		a.logger.Error(err.Error())
+		a.logger.Error("internal error", sl.Err(err))
 		response.WriteError(w, http.StatusInternalServerError)
 		return
 	}

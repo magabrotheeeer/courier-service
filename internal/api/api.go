@@ -16,10 +16,10 @@ import (
 )
 
 type Storage interface {
-	GetCourier(ctx context.Context, id int64) (*models.CourierResp, error)
-	ListCouriers(ctx context.Context) ([]*models.CourierResp, error)
-	CreateCourier(ctx context.Context, model *models.CourierReq) error
-	UpdateCourier(ctx context.Context, model *models.CourierReq) error
+	GetCourier(ctx context.Context, id int64) (*models.CourierResponse, error)
+	ListCouriers(ctx context.Context) ([]*models.CourierResponse, error)
+	CreateCourier(ctx context.Context, model *models.CourierRequest) error
+	UpdateCourier(ctx context.Context, model *models.CourierRequest) error
 }
 
 type API struct {
@@ -86,7 +86,7 @@ func (a *API) listCouriers(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) createCourier(w http.ResponseWriter, r *http.Request) {
-	var req models.CourierReq
+	var req models.CourierRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		zap.L().Error("bad request")
 		response.WriteError(w, http.StatusBadRequest)
@@ -115,7 +115,7 @@ func (a *API) createCourier(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) updateCourier(w http.ResponseWriter, r *http.Request) {
-	var req models.CourierReq
+	var req models.CourierRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		zap.L().Error("bad request")
 		response.WriteError(w, http.StatusBadRequest)
@@ -143,7 +143,6 @@ func (a *API) updateCourier(w http.ResponseWriter, r *http.Request) {
 		response.WriteError(w, http.StatusInternalServerError)
 		return
 	}
-
 	zap.L().Info("сourier was successfully updated")
 	response.WriteSuccess(w, http.StatusOK)
 }

@@ -7,14 +7,14 @@ import (
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/models"
 )
 
-func ValidateModelCourier(model *models.CourierReq) bool {
+func ValidateModelCourier(model *models.CourierRequest) bool {
 	if model == nil {
 		return false
 	}
 	if strings.TrimSpace(model.Name) == "" {
 		return false
 	}
-	if len(model.Phone) != 12 {
+	if len(strings.TrimSpace(model.Phone)) != 12 {
 		return false
 	}
 	if model.Phone[0] != '+' {
@@ -32,7 +32,7 @@ func ValidateModelCourier(model *models.CourierReq) bool {
 
 // выделено в отдельную функцию, так как в будущем может быть дополнительная логика по статусам
 func validateStatus(status string) bool {
-	switch status {
+	switch strings.TrimSpace(status) {
 	case "available", "busy", "paused":
 		return true
 	default:

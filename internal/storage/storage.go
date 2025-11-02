@@ -24,8 +24,8 @@ var (
 	ErrConflict = errors.New("conflict")
 )
 
-func (s *Storage) GetCourier(ctx context.Context, id int64) (*models.CourierResp, error) {
-	var res models.CourierResp
+func (s *Storage) GetCourier(ctx context.Context, id int64) (*models.CourierResponse, error) {
+	var res models.CourierResponse
 	query := "SELECT id, name, phone, status FROM couriers WHERE id = $1"
 	row := s.db.QueryRow(ctx, query, id)
 	err := row.Scan(&res.ID, &res.Name, &res.Phone, &res.Status)
@@ -38,8 +38,8 @@ func (s *Storage) GetCourier(ctx context.Context, id int64) (*models.CourierResp
 	return &res, nil
 }
 
-func (s *Storage) ListCouriers(ctx context.Context) ([]*models.CourierResp, error) {
-	var res []*models.CourierResp
+func (s *Storage) ListCouriers(ctx context.Context) ([]*models.CourierResponse, error) {
+	var res []*models.CourierResponse
 	query := "SELECT id, name, phone, status FROM couriers"
 	rows, err := s.db.Query(ctx, query)
 	if err != nil {
@@ -47,7 +47,7 @@ func (s *Storage) ListCouriers(ctx context.Context) ([]*models.CourierResp, erro
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var model models.CourierResp
+		var model models.CourierResponse
 		if err := rows.Scan(&model.ID, &model.Name, &model.Phone, &model.Status); err != nil {
 			return nil, err
 		}
@@ -56,7 +56,7 @@ func (s *Storage) ListCouriers(ctx context.Context) ([]*models.CourierResp, erro
 	return res, nil
 }
 
-func (s *Storage) CreateCourier(ctx context.Context, model *models.CourierReq) error {
+func (s *Storage) CreateCourier(ctx context.Context, model *models.CourierRequest) error {
 	query := "INSERT INTO couriers (name, phone, status) VALUES ($1, $2, $3)"
 	_, err := s.db.Exec(ctx, query, model.Name, model.Phone, model.Status)
 	if err != nil {
@@ -68,11 +68,10 @@ func (s *Storage) CreateCourier(ctx context.Context, model *models.CourierReq) e
 		}
 		return err
 	}
-
 	return nil
 }
 
-func (s *Storage) UpdateCourier(ctx context.Context, model *models.CourierReq) error {
+func (s *Storage) UpdateCourier(ctx context.Context, model *models.CourierRequest) error {
 	query := "UPDATE couriers SET name=$1, phone=$2, status=$3, updated_at=$4 WHERE id=$5"
 	res, err := s.db.Exec(ctx, query, model.Name, model.Phone, model.Status, model.UpdatedAt, model.ID)
 	if err != nil {
@@ -87,6 +86,5 @@ func (s *Storage) UpdateCourier(ctx context.Context, model *models.CourierReq) e
 	if res.RowsAffected() == 0 {
 		return ErrNotFound
 	}
-
 	return nil
 }

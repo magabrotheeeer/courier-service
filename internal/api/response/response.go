@@ -26,10 +26,10 @@ func WriteSuccess(w http.ResponseWriter, statusCode int) {
 	w.WriteHeader(statusCode)
 }
 
-func WriteSuccessText(w http.ResponseWriter, statusCode int, key, value any) {
+func WriteSuccessText(w http.ResponseWriter, statusCode int, key string, value any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(statusCode)
-	json.NewEncoder(w).Encode(map[any]any{
+	json.NewEncoder(w).Encode(map[string]any{
 		key: value,
 	})
 }

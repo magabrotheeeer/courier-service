@@ -9,28 +9,28 @@ import (
 )
 
 var (
-	ErrNumberFirstSymbol = errors.New("number should start from '+'")
-	ErrNumberLen         = errors.New("number length should be 12")
-	ErrNumberDigits      = errors.New("number should contain only digits")
-	ErrStatus            = errors.New("status of courier can be only 'available', 'busy', 'paused'")
-	ErrName              = errors.New("name should have at least 1 symbol")
+	ErrPhoneFirstSymbol = errors.New("phone must start with '+''")
+	ErrPhoneLength      = errors.New("phone must be 12 characters")
+	ErrPhoneDigitsOnly  = errors.New("phone must contain only digits after '+'")
+	ErrInvalidStatus    = errors.New("status must be one of: 'available', 'busy', 'paused'")
+	ErrNameRequierd     = errors.New("name must not be blank")
 )
 
-func ValidateModelCourier(model *models.CourierRequest) error {
+func ValidateModelCourier(model *models.Courier) error {
 	if strings.TrimSpace(model.Name) == "" {
-		return ErrName
+		return ErrNameRequierd
 	}
 	if len(model.Phone) != 12 {
-		return ErrNumberLen
+		return ErrPhoneLength
 	}
 	if model.Phone[0] != '+' {
-		return ErrNumberFirstSymbol
+		return ErrPhoneFirstSymbol
 	}
 	if _, err := strconv.Atoi(model.Phone[1:]); err != nil {
-		return ErrNumberDigits
+		return ErrPhoneDigitsOnly
 	}
 	if !validateStatus(model.Status) {
-		return ErrStatus
+		return ErrInvalidStatus
 	}
 
 	return nil
@@ -39,7 +39,7 @@ func ValidateModelCourier(model *models.CourierRequest) error {
 // выделено в отдельную функцию, так как в будущем может быть дополнительная логика по статусам
 func validateStatus(status string) bool {
 	switch status {
-	case "available", "busy", "paused":
+	case models.StatusAvailable, models.StatusBusy, models.StatusPaused:
 		return true
 	default:
 		return false

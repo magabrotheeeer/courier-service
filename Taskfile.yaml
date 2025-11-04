@@ -1,0 +1,39 @@
+version: "3"
+
+dotenv: [".env"]
+
+vars:
+  DB_HOST: "{{.POSTGRES_HOST}}"
+  DB_PORT: "{{.POSTGRES_PORT}}"
+  DB_USER: "{{.POSTGRES_USER}}"
+  DB_PASS: "{{.POSTGRES_PASSWORD}}"
+  DB_NAME: "{{.POSTGRES_DB}}"
+
+  GOOSE_DRIVER: "postgres"
+  GOOSE_DBSTRING: "postgres://{{.DB_USER}}:{{.DB_PASS}}@{{.DB_HOST}}:{{.DB_PORT}}/{{.DB_NAME}}"
+
+tasks:
+  goose:install:
+    cmds:
+      - go install github.com/pressly/goose/v3/cmd/goose@latest
+    silent: true
+  migrate:up:
+      deps: [goose:install]
+      env:
+        GOOSE_DRIVER: "{{.GOOSE_DRIVER}}"
+        GOOSE_DBSTRING: "{{.GOOSE_DBSTRING}}"
+      cmds:
+        - goose -dir ./migrations up
+
+  migrate:down:
+    deps: [goose:install]
+    env:
+      GOOSE_DRIVER: "{{.GOOSE_DRIVER}}"
+      GOOSE_DBSTRING: "{{.GOOSE_DBSTRING}}"
+    cmds:
+      - goose -dir ./migrations down
+
+  app:up:
+    cmds:
+      - docker compose up -d postgres
+      - task migrate:up

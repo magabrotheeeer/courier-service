@@ -6,7 +6,6 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
-	"time"
 
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/api/response"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/api/utils"
@@ -17,10 +16,10 @@ import (
 )
 
 type ServiceCourier interface {
-	GetCourier(ctx context.Context, id int64) (*models.CourierResponse, error)
-	ListCouriers(ctx context.Context) ([]*models.CourierResponse, error)
-	CreateCourier(ctx context.Context, model *models.CourierRequest) error
-	UpdateCourier(ctx context.Context, model *models.CourierRequest) error
+	GetCourier(ctx context.Context, id int64) (*models.Courier, error)
+	ListCouriers(ctx context.Context) ([]*models.Courier, error)
+	CreateCourier(ctx context.Context, model *models.Courier) error
+	UpdateCourier(ctx context.Context, model *models.Courier) error
 }
 
 type API struct {
@@ -55,9 +54,14 @@ func (a *API) healthCheck(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) getCourier(w http.ResponseWriter, r *http.Request) {
-	id, err := strconv.Atoi(chi.URLParam(r, "id"))
+	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
 	if err != nil {
 		a.logger.Error("id is not valid", sl.Err(err))
+		response.WriteError(w, http.StatusBadRequest)
+		return
+	}
+	if id <= 0 {
+		a.logger.Error("id must be positive", slog.Int64("id", id))
 		response.WriteError(w, http.StatusBadRequest)
 		return
 	}
@@ -84,12 +88,12 @@ func (a *API) listCouriers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	a.logger.Info("list couriers", "length:", len(res))
+	a.logger.Info("list couriers", "length", len(res))
 	response.WriteSuccessWithData(w, http.StatusOK, res)
 }
 
 func (a *API) createCourier(w http.ResponseWriter, r *http.Request) {
-	var req models.CourierRequest
+	var req models.Courier
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		a.logger.Error("bad request", sl.Err(err))
 		response.WriteError(w, http.StatusBadRequest)
@@ -118,7 +122,7 @@ func (a *API) createCourier(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) updateCourier(w http.ResponseWriter, r *http.Request) {
-	var req models.CourierRequest
+	var req models.Courier
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		a.logger.Error("bad request", sl.Err(err))
 		response.WriteError(w, http.StatusBadRequest)
@@ -129,7 +133,6 @@ func (a *API) updateCourier(w http.ResponseWriter, r *http.Request) {
 		response.WriteError(w, http.StatusBadRequest)
 		return
 	}
-	req.UpdatedAt = time.Now().UTC()
 	err := a.sc.UpdateCourier(r.Context(), &req)
 	if err == storage.ErrNotFound {
 		a.logger.Error("courier is not found")

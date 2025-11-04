@@ -20,13 +20,17 @@ func New(context context.Context, connection string, logger *slog.Logger) *Stora
 	return &Storage{db: db}
 }
 
+func (s *Storage) Close() {
+	s.db.Close()
+}
+
 var (
 	ErrNotFound = errors.New("not found")
 	ErrConflict = errors.New("conflict")
 )
 
-func (s *Storage) GetCourier(ctx context.Context, id int64) (*models.CourierResponse, error) {
-	var res models.CourierResponse
+func (s *Storage) GetCourier(ctx context.Context, id int64) (*models.Courier, error) {
+	var res models.Courier
 	query := "SELECT id, name, phone, status FROM couriers WHERE id = $1"
 	row := s.db.QueryRow(ctx, query, id)
 	err := row.Scan(&res.ID, &res.Name, &res.Phone, &res.Status)
@@ -39,8 +43,8 @@ func (s *Storage) GetCourier(ctx context.Context, id int64) (*models.CourierResp
 	return &res, nil
 }
 
-func (s *Storage) ListCouriers(ctx context.Context) ([]*models.CourierResponse, error) {
-	var res []*models.CourierResponse
+func (s *Storage) ListCouriers(ctx context.Context) ([]*models.Courier, error) {
+	var res []*models.Courier
 	query := "SELECT id, name, phone, status FROM couriers"
 	rows, err := s.db.Query(ctx, query)
 	if err != nil {
@@ -48,7 +52,7 @@ func (s *Storage) ListCouriers(ctx context.Context) ([]*models.CourierResponse, 
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var model models.CourierResponse
+		var model models.Courier
 		if err := rows.Scan(&model.ID, &model.Name, &model.Phone, &model.Status); err != nil {
 			return nil, err
 		}
@@ -57,7 +61,7 @@ func (s *Storage) ListCouriers(ctx context.Context) ([]*models.CourierResponse, 
 	return res, nil
 }
 
-func (s *Storage) CreateCourier(ctx context.Context, model *models.CourierRequest) error {
+func (s *Storage) CreateCourier(ctx context.Context, model *models.Courier) error {
 	query := "INSERT INTO couriers (name, phone, status) VALUES ($1, $2, $3)"
 	_, err := s.db.Exec(ctx, query, model.Name, model.Phone, model.Status)
 	if err != nil {
@@ -72,9 +76,9 @@ func (s *Storage) CreateCourier(ctx context.Context, model *models.CourierReques
 	return nil
 }
 
-func (s *Storage) UpdateCourier(ctx context.Context, model *models.CourierRequest) error {
-	query := "UPDATE couriers SET name=$1, phone=$2, status=$3, updated_at=$4 WHERE id=$5"
-	res, err := s.db.Exec(ctx, query, model.Name, model.Phone, model.Status, model.UpdatedAt, model.ID)
+func (s *Storage) UpdateCourier(ctx context.Context, model *models.Courier) error {
+	query := "UPDATE couriers SET name=$1, phone=$2, status=$3, updated_at=now() WHERE id=$4"
+	res, err := s.db.Exec(ctx, query, model.Name, model.Phone, model.Status, model.ID)
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) {

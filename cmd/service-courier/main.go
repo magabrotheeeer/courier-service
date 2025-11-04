@@ -11,6 +11,7 @@ import (
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/api"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/config"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/server"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/service/service-courier"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/storage"
 )
 
@@ -21,7 +22,8 @@ func main() {
 	cfg := config.MustLoad()
 
 	st := storage.New(ctx, cfg.DSN(), logger)
-	api := api.New(st, logger)
+	sc := service.NewServiceCourier(st, logger)
+	api := api.New(sc, logger)
 	srv := server.New(cfg.Port, api.RegisterRoutes(), logger)
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)

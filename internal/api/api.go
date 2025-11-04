@@ -16,7 +16,7 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-type Storage interface {
+type ServiceCourier interface {
 	GetCourier(ctx context.Context, id int64) (*models.CourierResponse, error)
 	ListCouriers(ctx context.Context) ([]*models.CourierResponse, error)
 	CreateCourier(ctx context.Context, model *models.CourierRequest) error
@@ -24,8 +24,8 @@ type Storage interface {
 }
 
 type API struct {
-	storage Storage
-	logger  *slog.Logger
+	sc     ServiceCourier
+	logger *slog.Logger
 }
 
 func (a *API) RegisterRoutes() *chi.Mux {
@@ -39,10 +39,10 @@ func (a *API) RegisterRoutes() *chi.Mux {
 	return r
 }
 
-func New(storage Storage, logger *slog.Logger) *API {
+func New(sc ServiceCourier, logger *slog.Logger) *API {
 	return &API{
-		storage: storage,
-		logger:  logger,
+		sc:     sc,
+		logger: logger,
 	}
 }
 
@@ -61,7 +61,7 @@ func (a *API) getCourier(w http.ResponseWriter, r *http.Request) {
 		response.WriteError(w, http.StatusBadRequest)
 		return
 	}
-	res, err := a.storage.GetCourier(r.Context(), int64(id))
+	res, err := a.sc.GetCourier(r.Context(), int64(id))
 	if err == storage.ErrNotFound {
 		a.logger.Error("courier is not found")
 		response.WriteError(w, http.StatusNotFound)
@@ -77,7 +77,7 @@ func (a *API) getCourier(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) listCouriers(w http.ResponseWriter, r *http.Request) {
-	res, err := a.storage.ListCouriers(r.Context())
+	res, err := a.sc.ListCouriers(r.Context())
 	if err != nil {
 		a.logger.Error("internal error", sl.Err(err))
 		response.WriteError(w, http.StatusInternalServerError)
@@ -100,7 +100,7 @@ func (a *API) createCourier(w http.ResponseWriter, r *http.Request) {
 		response.WriteError(w, http.StatusBadRequest)
 		return
 	}
-	err := a.storage.CreateCourier(r.Context(), &req)
+	err := a.sc.CreateCourier(r.Context(), &req)
 	if err == storage.ErrConflict {
 		a.logger.Error("courier with that number is exist")
 		response.WriteError(w, http.StatusConflict)
@@ -130,7 +130,7 @@ func (a *API) updateCourier(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	req.UpdatedAt = time.Now().UTC()
-	err := a.storage.UpdateCourier(r.Context(), &req)
+	err := a.sc.UpdateCourier(r.Context(), &req)
 	if err == storage.ErrNotFound {
 		a.logger.Error("courier is not found")
 		response.WriteError(w, http.StatusNotFound)

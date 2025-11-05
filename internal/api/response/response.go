@@ -8,25 +8,18 @@ import (
 	"net/http"
 )
 
-// одинаковый код для функций WriteError и WriteSuccess используется, чтобы разделить их,
-// и явно использовать для повышения читаемости кода
-func WriteError(w http.ResponseWriter, statusCode int) {
+func Write(w http.ResponseWriter, statusCode int) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(statusCode)
 }
 
-func WriteSuccessWithData(w http.ResponseWriter, statusCode int, data any) {
+func WriteWithData(w http.ResponseWriter, statusCode int, data any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(statusCode)
 	json.NewEncoder(w).Encode(data)
 }
 
-func WriteSuccess(w http.ResponseWriter, statusCode int) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(statusCode)
-}
-
-func WriteSuccessText(w http.ResponseWriter, statusCode int, key string, value any) {
+func WriteWithText(w http.ResponseWriter, statusCode int, key string, value any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(statusCode)
 	json.NewEncoder(w).Encode(map[string]any{

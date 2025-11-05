@@ -8,6 +8,7 @@ const (
 	StatusPaused    CourierStatus = "paused"
 )
 
+// TODO - добавить структуру для апдейта
 type Courier struct {
 	ID     int           `json:"id,omitempty"`
 	Name   string        `json:"name"`

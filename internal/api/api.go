@@ -76,6 +76,7 @@ func (a *API) getCourier(w http.ResponseWriter, r *http.Request) {
 		response.WriteError(w, http.StatusInternalServerError)
 		return
 	}
+	
 	a.logger.Info("courier is found")
 	response.WriteSuccessWithData(w, http.StatusOK, *res)
 }
@@ -118,7 +119,6 @@ func (a *API) createCourier(w http.ResponseWriter, r *http.Request) {
 
 	a.logger.Info("сourier was successfully created")
 	response.WriteSuccess(w, http.StatusCreated)
-
 }
 
 func (a *API) updateCourier(w http.ResponseWriter, r *http.Request) {
@@ -154,6 +154,7 @@ func (a *API) updateCourier(w http.ResponseWriter, r *http.Request) {
 		response.WriteError(w, http.StatusInternalServerError)
 		return
 	}
+	
 	a.logger.Info("сourier was successfully updated")
 	response.WriteSuccess(w, http.StatusOK)
 }

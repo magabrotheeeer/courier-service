@@ -133,6 +133,11 @@ func (a *API) updateCourier(w http.ResponseWriter, r *http.Request) {
 		response.WriteError(w, http.StatusBadRequest)
 		return
 	}
+	if req.ID <= 0 {
+		a.logger.Error("id is required and must be positive")
+		response.WriteError(w, http.StatusBadRequest)
+		return
+	}
 	err := a.sc.UpdateCourier(r.Context(), &req)
 	if err == storage.ErrNotFound {
 		a.logger.Error("courier is not found")

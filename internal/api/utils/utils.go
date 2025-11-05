@@ -37,7 +37,7 @@ func ValidateModelCourier(model *models.Courier) error {
 }
 
 // выделено в отдельную функцию, так как в будущем может быть дополнительная логика по статусам
-func validateStatus(status string) bool {
+func validateStatus(status models.CourierStatus) bool {
 	switch status {
 	case models.StatusAvailable, models.StatusBusy, models.StatusPaused:
 		return true

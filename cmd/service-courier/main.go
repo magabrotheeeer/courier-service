@@ -23,7 +23,7 @@ func main() {
 
 	st := storage.New(ctx, cfg.DSN(), logger)
 	defer st.Close()
-	sc := service.NewServiceCourier(st, logger)
+	sc := service.NewServiceCourier(st)
 	httpAPI := api.New(sc, logger)
 	srv := server.New(cfg.Port, httpAPI.RegisterRoutes(), logger)
 

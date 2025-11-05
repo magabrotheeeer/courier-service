@@ -2,14 +2,12 @@ package service
 
 import (
 	"context"
-	"log/slog"
 
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/models"
 )
 
 type ServiceCourier struct {
 	storage Storage
-	logger  *slog.Logger
 }
 
 type Storage interface {
@@ -19,10 +17,9 @@ type Storage interface {
 	UpdateCourier(ctx context.Context, model *models.Courier) error
 }
 
-func NewServiceCourier(storage Storage, logger *slog.Logger) *ServiceCourier {
+func NewServiceCourier(storage Storage) *ServiceCourier {
 	return &ServiceCourier{
 		storage: storage,
-		logger:  logger,
 	}
 }
 

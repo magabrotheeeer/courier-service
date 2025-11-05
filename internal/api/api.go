@@ -19,7 +19,7 @@ type ServiceCourier interface {
 	GetCourier(ctx context.Context, id int64) (*models.Courier, error)
 	ListCouriers(ctx context.Context) ([]*models.Courier, error)
 	CreateCourier(ctx context.Context, model *models.Courier) error
-	UpdateCourier(ctx context.Context, model *models.Courier) error
+	UpdateCourier(ctx context.Context, model *models.CourierUpdate) error
 }
 
 type API struct {
@@ -76,7 +76,7 @@ func (a *API) getCourier(w http.ResponseWriter, r *http.Request) {
 		response.Write(w, http.StatusInternalServerError)
 		return
 	}
-	
+
 	a.logger.Info("courier is found")
 	response.WriteWithData(w, http.StatusOK, *res)
 }
@@ -122,19 +122,14 @@ func (a *API) createCourier(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) updateCourier(w http.ResponseWriter, r *http.Request) {
-	var req models.Courier
+	var req models.CourierUpdate
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		a.logger.Error("bad request", sl.Err(err))
 		response.Write(w, http.StatusBadRequest)
 		return
 	}
-	if err := utils.ValidateModelCourier(&req); err != nil {
+	if err := utils.ValidateCourierUpdate(&req); err != nil {
 		a.logger.Error("validation error", sl.Err(err))
-		response.Write(w, http.StatusBadRequest)
-		return
-	}
-	if req.ID <= 0 {
-		a.logger.Error("id is required and must be positive")
 		response.Write(w, http.StatusBadRequest)
 		return
 	}
@@ -154,7 +149,7 @@ func (a *API) updateCourier(w http.ResponseWriter, r *http.Request) {
 		response.Write(w, http.StatusInternalServerError)
 		return
 	}
-	
+
 	a.logger.Info("сourier was successfully updated")
 	response.Write(w, http.StatusOK)
 }

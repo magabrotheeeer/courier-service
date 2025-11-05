@@ -15,7 +15,7 @@
 
 4) запустить сервис
 
-`go run ./cmd/service-courier`
+`go run ./cmd/service-courier/main.go`
 
 Можно указать `port` через флаг `--port`. Например: `go run ./cmd/service-courier --port 1111`.
 

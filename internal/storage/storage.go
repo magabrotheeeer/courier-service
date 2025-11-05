@@ -76,8 +76,13 @@ func (s *Storage) CreateCourier(ctx context.Context, model *models.Courier) erro
 	return nil
 }
 
-func (s *Storage) UpdateCourier(ctx context.Context, model *models.Courier) error {
-	query := "UPDATE couriers SET name=$1, phone=$2, status=$3, updated_at=now() WHERE id=$4"
+func (s *Storage) UpdateCourier(ctx context.Context, model *models.CourierUpdate) error {
+	query := `UPDATE couriers
+	SET name = COALESCE($1, name),
+		phone = COALESCE($2, phone),
+	 	status = COALESCE($3, status),
+		updated_at = now()
+	WHERE id=$4`
 	res, err := s.db.Exec(ctx, query, model.Name, model.Phone, model.Status, model.ID)
 	if err != nil {
 		var pgErr *pgconn.PgError

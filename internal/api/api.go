@@ -100,7 +100,7 @@ func (a *API) createCourier(w http.ResponseWriter, r *http.Request) {
 		response.Write(w, http.StatusBadRequest)
 		return
 	}
-	if err := utils.ValidateModelCourier(&req); err != nil {
+	if err := utils.ValidateCourier(&req); err != nil {
 		a.logger.Error("validation error", sl.Err(err))
 		response.Write(w, http.StatusBadRequest)
 		return

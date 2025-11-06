@@ -18,34 +18,18 @@ var (
 	ErrNameRequierd     = errors.New("name must not be blank")
 )
 
-func ValidateModelCourier(model *models.Courier) error {
+func ValidateCourier(model *models.Courier) error {
 	if strings.TrimSpace(model.Name) == "" {
 		return ErrNameRequierd
 	}
-	if len(model.Phone) != 12 {
-		return ErrPhoneLength
-	}
-	if model.Phone[0] != '+' {
-		return ErrPhoneFirstSymbol
-	}
-	if _, err := strconv.Atoi(model.Phone[1:]); err != nil {
-		return ErrPhoneDigitsOnly
+	if err := validateNumber(model.Phone); err != nil {
+		return err
 	}
 	if !validateStatus(model.Status) {
 		return ErrInvalidStatus
 	}
 
 	return nil
-}
-
-// выделено в отдельную функцию, так как в будущем может быть дополнительная логика по статусам
-func validateStatus(status models.CourierStatus) bool {
-	switch status {
-	case models.StatusAvailable, models.StatusBusy, models.StatusPaused:
-		return true
-	default:
-		return false
-	}
 }
 
 func ValidateCourierUpdate(u *models.CourierUpdate) error {
@@ -63,15 +47,8 @@ func ValidateCourierUpdate(u *models.CourierUpdate) error {
 	}
 
 	if u.Phone != nil {
-		phone := *u.Phone
-		if phone[0] != '+' {
-			return ErrPhoneFirstSymbol
-		}
-		if len(phone) != 12 {
-			return ErrPhoneLength
-		}
-		if _, err := strconv.Atoi(phone[1:]); err != nil {
-			return ErrPhoneDigitsOnly
+		if err := validateNumber(*u.Phone); err != nil {
+			return err
 		}
 	}
 
@@ -81,5 +58,28 @@ func ValidateCourierUpdate(u *models.CourierUpdate) error {
 		}
 	}
 
+	return nil
+}
+
+// выделено в отдельную функцию, так как в будущем может быть дополнительная логика по статусам
+func validateStatus(status models.CourierStatus) bool {
+	switch status {
+	case models.StatusAvailable, models.StatusBusy, models.StatusPaused:
+		return true
+	default:
+		return false
+	}
+}
+
+func validateNumber(phone string) error {
+	if phone[0] != '+' {
+		return ErrPhoneFirstSymbol
+	}
+	if len(phone) != 12 {
+		return ErrPhoneLength
+	}
+	if _, err := strconv.Atoi(phone[1:]); err != nil {
+		return ErrPhoneDigitsOnly
+	}
 	return nil
 }

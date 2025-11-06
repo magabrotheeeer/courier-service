@@ -8,11 +8,12 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/api"
-	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/config"
-	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/server"
-	service "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/service/courier"
-	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/storage"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/config"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/server"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/repository"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/repository/postgres"
+	service "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/service"
 )
 
 func main() {
@@ -21,11 +22,15 @@ func main() {
 
 	cfg := config.MustLoad()
 
-	st := storage.New(ctx, cfg.DSN(), logger)
+	dbConnection := postgres.InitPool(ctx, cfg.DSN(), logger)
+
+	st := repository.New(dbConnection)
 	defer st.Close()
+
 	sc := service.NewServiceCourier(st)
-	httpAPI := api.New(sc, logger)
-	srv := server.New(cfg.Port, httpAPI.RegisterRoutes(), logger)
+	h := handler.New(sc, logger)
+	router := handler.RegisterRoutes(h)
+	srv := server.New(cfg.Port, router, logger)
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()

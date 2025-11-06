@@ -1,24 +1,51 @@
-package utils
+package service
 
 import (
-	"errors"
+	"context"
 	"strconv"
 	"strings"
 
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/models"
 )
 
-var (
-	ErrIDRequired       = errors.New("id must be positive")
-	ErrNoFieldsToUpdate = errors.New("at least one field must be provided")
-	ErrPhoneFirstSymbol = errors.New("phone must start with '+''")
-	ErrPhoneLength      = errors.New("phone must be 12 characters")
-	ErrPhoneDigitsOnly  = errors.New("phone must contain only digits after '+'")
-	ErrInvalidStatus    = errors.New("status must be one of: 'available', 'busy', 'paused'")
-	ErrNameRequierd     = errors.New("name must not be blank")
-)
+type ServiceCourier struct {
+	storage CourierRepository
+}
 
-func ValidateCourier(model *models.Courier) error {
+func NewServiceCourier(storage CourierRepository) *ServiceCourier {
+	return &ServiceCourier{
+		storage: storage,
+	}
+}
+
+func (sc *ServiceCourier) GetCourier(ctx context.Context, id int64) (*models.Courier, error) {
+	return sc.storage.GetCourier(ctx, id)
+}
+
+func (sc *ServiceCourier) ListCouriers(ctx context.Context) ([]*models.Courier, error) {
+	return sc.storage.ListCouriers(ctx)
+}
+
+func (sc *ServiceCourier) CreateCourier(ctx context.Context, model *models.Courier) error {
+	if err := validateCourier(model); err != nil {
+		return err
+	}
+	if err := sc.storage.CreateCourier(ctx, model); err != nil {
+		return err
+	}
+	return nil
+}
+func (sc *ServiceCourier) UpdateCourier(ctx context.Context, model *models.CourierUpdate) error {
+	if err := validateCourierUpdate(model); err != nil {
+		return err
+	}
+	if err := sc.storage.UpdateCourier(ctx, model); err != nil {
+		return err
+	}
+	return nil
+}
+
+func validateCourier(model *models.Courier) error {
 	if strings.TrimSpace(model.Name) == "" {
 		return ErrNameRequierd
 	}
@@ -32,7 +59,7 @@ func ValidateCourier(model *models.Courier) error {
 	return nil
 }
 
-func ValidateCourierUpdate(u *models.CourierUpdate) error {
+func validateCourierUpdate(u *models.CourierUpdate) error {
 	if u.ID <= 0 {
 		return ErrIDRequired
 	}
@@ -61,7 +88,6 @@ func ValidateCourierUpdate(u *models.CourierUpdate) error {
 	return nil
 }
 
-// выделено в отдельную функцию, так как в будущем может быть дополнительная логика по статусам
 func validateStatus(status models.CourierStatus) bool {
 	switch status {
 	case models.StatusAvailable, models.StatusBusy, models.StatusPaused:

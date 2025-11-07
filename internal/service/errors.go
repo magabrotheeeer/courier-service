@@ -9,5 +9,5 @@ var (
 	ErrPhoneLength      = errors.New("phone must be 12 characters")
 	ErrPhoneDigitsOnly  = errors.New("phone must contain only digits after '+'")
 	ErrInvalidStatus    = errors.New("status must be one of: 'available', 'busy', 'paused'")
-	ErrNameRequierd     = errors.New("name must not be blank")
+	ErrNameRequired     = errors.New("name must not be blank")
 )

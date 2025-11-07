@@ -3,8 +3,11 @@ package repository
 import (
 	"context"
 	"errors"
+	"fmt"
 
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/errs"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/models"
+	"github.com/jackc/pgerrcode"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -22,73 +25,83 @@ func (s *Repository) Close() {
 	s.db.Close()
 }
 
-
-func (s *Repository) GetCourier(ctx context.Context, id int64) (*models.Courier, error) {
+func (r *Repository) GetCourier(ctx context.Context, id int64) (*models.Courier, error) {
 	var res models.Courier
-	query := "SELECT id, name, phone, status FROM couriers WHERE id = $1"
-	row := s.db.QueryRow(ctx, query, id)
-	err := row.Scan(&res.ID, &res.Name, &res.Phone, &res.Status)
-	if err == pgx.ErrNoRows {
-		return nil, ErrNotFound
-	}
-	if err != nil {
+	const q = `SELECT id, name, phone, status FROM couriers WHERE id = $1`
+
+	err := r.db.QueryRow(ctx, q, id).Scan(&res.ID, &res.Name, &res.Phone, &res.Status)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return nil, fmt.Errorf("%w", errs.ErrNotFound)
+	case err != nil:
 		return nil, err
+	default:
+		return &res, nil
 	}
-	return &res, nil
 }
 
-func (s *Repository) ListCouriers(ctx context.Context) ([]*models.Courier, error) {
-	var res []*models.Courier
-	query := "SELECT id, name, phone, status FROM couriers"
-	rows, err := s.db.Query(ctx, query)
+func (r *Repository) ListCouriers(ctx context.Context) ([]*models.Courier, error) {
+	const q = `SELECT id, name, phone, status FROM couriers`
+
+	rows, err := r.db.Query(ctx, q)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
+
+	var res []*models.Courier
 	for rows.Next() {
-		var model models.Courier
-		if err := rows.Scan(&model.ID, &model.Name, &model.Phone, &model.Status); err != nil {
+		var m models.Courier
+		if err := rows.Scan(&m.ID, &m.Name, &m.Phone, &m.Status); err != nil {
 			return nil, err
 		}
-		res = append(res, &model)
+		res = append(res, &m)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
 	}
 	return res, nil
 }
 
-func (s *Repository) CreateCourier(ctx context.Context, model *models.Courier) error {
-	query := "INSERT INTO couriers (name, phone, status) VALUES ($1, $2, $3)"
-	_, err := s.db.Exec(ctx, query, model.Name, model.Phone, model.Status)
+func (r *Repository) CreateCourier(ctx context.Context, m *models.Courier) error {
+	const q = `INSERT INTO couriers (name, phone, status) VALUES ($1, $2, $3)`
+
+	_, err := r.db.Exec(ctx, q, m.Name, m.Phone, m.Status)
 	if err != nil {
 		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) {
-			if pgErr.Code == "23505" {
-				return ErrConflict
-			}
+		switch {
+		case errors.As(err, &pgErr) && pgErr.Code == pgerrcode.UniqueViolation:
+			return fmt.Errorf("%w", errs.ErrConflict)
+		default:
+			return err
 		}
-		return err
 	}
 	return nil
 }
 
-func (s *Repository) UpdateCourier(ctx context.Context, model *models.CourierUpdate) error {
-	query := `UPDATE couriers
-	SET name = COALESCE($1, name),
-		phone = COALESCE($2, phone),
-	 	status = COALESCE($3, status),
-		updated_at = now()
-	WHERE id=$4`
-	res, err := s.db.Exec(ctx, query, model.Name, model.Phone, model.Status, model.ID)
+func (r *Repository) UpdateCourier(ctx context.Context, u *models.CourierUpdate) error {
+	const q = `
+		UPDATE couriers
+		SET name   = COALESCE($1, name),
+		    phone  = COALESCE($2, phone),
+		    status = COALESCE($3, status),
+		    updated_at = now()
+		WHERE id = $4;
+	`
+
+	res, err := r.db.Exec(ctx, q, u.Name, u.Phone, u.Status, u.ID)
 	if err != nil {
 		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) {
-			if pgErr.Code == "23505" {
-				return ErrConflict
-			}
+		switch {
+		case errors.As(err, &pgErr) && pgErr.Code == pgerrcode.UniqueViolation:
+			return fmt.Errorf("%w", errs.ErrConflict)
+		default:
+			return err
 		}
-		return err
 	}
+
 	if res.RowsAffected() == 0 {
-		return ErrNotFound
+		return fmt.Errorf("%w", errs.ErrNotFound)
 	}
 	return nil
 }

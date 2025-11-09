@@ -14,7 +14,7 @@ import (
 )
 
 type Handler struct {
-	sc     CourierService
+	sc     сourierService
 	logger *slog.Logger
 }
 
@@ -29,7 +29,7 @@ func RegisterRoutes(h *Handler) *chi.Mux {
 	return r
 }
 
-func New(sc CourierService, logger *slog.Logger) *Handler {
+func New(sc сourierService, logger *slog.Logger) *Handler {
 	return &Handler{sc: sc, logger: logger}
 }
 

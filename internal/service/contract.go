@@ -6,7 +6,7 @@ import (
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/models"
 )
 
-type CourierRepository interface {
+type сourierRepository interface {
 	GetCourier(ctx context.Context, id int64) (*models.Courier, error)
 	ListCouriers(ctx context.Context) ([]*models.Courier, error)
 	CreateCourier(ctx context.Context, model *models.Courier) (int, error)

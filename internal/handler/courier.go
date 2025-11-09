@@ -9,7 +9,6 @@ import (
 
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/response"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/errs"
-	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/models"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/sl"
 	"github.com/go-chi/chi/v5"
 )
@@ -31,104 +30,108 @@ func RegisterRoutes(h *Handler) *chi.Mux {
 }
 
 func New(sc CourierService, logger *slog.Logger) *Handler {
-	return &Handler{
-		sc:     sc,
-		logger: logger,
-	}
+	return &Handler{sc: sc, logger: logger}
 }
 
-func (a *Handler) getCourier(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) getCourier(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
 	if err != nil {
-		a.logger.Warn("id is not valid", sl.Err(err))
+		h.logger.Warn("parse id", sl.Err(err))
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
-	res, err := a.sc.GetCourier(r.Context(), id)
+
+	res, err := h.sc.GetCourier(r.Context(), id)
 	if err != nil {
 		switch {
 		case errors.Is(err, errs.ErrInvalid):
-			a.logger.Warn("incorrect id", sl.Err(err))
+			h.logger.Warn("get courier: invalid input", sl.Err(err), slog.Int64("id", id))
 			w.WriteHeader(http.StatusBadRequest)
 		case errors.Is(err, errs.ErrNotFound):
-			a.logger.Warn("courier is not found")
+			h.logger.Warn("get courier: not found", slog.Int64("id", id))
 			w.WriteHeader(http.StatusNotFound)
 		default:
-			a.logger.Warn("internal error", sl.Err(err))
+			h.logger.Error("get courier", sl.Err(err), slog.Int64("id", id))
 			w.WriteHeader(http.StatusInternalServerError)
 		}
 		return
 	}
 
-	a.logger.Info("courier is found")
-	response.WriteWithData(w, http.StatusOK, *res)
+	h.logger.Info("get courier: ok", slog.Int64("id", id))
+	response.WriteWithData(w, http.StatusOK, toDTO(*res))
 }
 
-func (a *Handler) listCouriers(w http.ResponseWriter, r *http.Request) {
-	res, err := a.sc.ListCouriers(r.Context())
+func (h *Handler) listCouriers(w http.ResponseWriter, r *http.Request) {
+	res, err := h.sc.ListCouriers(r.Context())
 	if err != nil {
-		a.logger.Warn("internal error", sl.Err(err))
+		h.logger.Error("list couriers", sl.Err(err))
 		w.WriteHeader(http.StatusInternalServerError)
 		return
 	}
 
-	a.logger.Info("list couriers", "length", len(res))
-	response.WriteWithData(w, http.StatusOK, res)
+	out := make([]CourierResponseDTO, 0, len(res))
+	for _, m := range res {
+		out = append(out, *toDTO(*m))
+	}
+
+	h.logger.Info("list couriers: ok", slog.Int("count", len(out)))
+	response.WriteWithData(w, http.StatusOK, out)
 }
 
-func (a *Handler) createCourier(w http.ResponseWriter, r *http.Request) {
-	var req models.Courier
+func (h *Handler) createCourier(w http.ResponseWriter, r *http.Request) {
+	var req CourierCreateDTO
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		a.logger.Warn("bad request", sl.Err(err))
+		h.logger.Warn("decode body", sl.Err(err))
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
-	err := a.sc.CreateCourier(r.Context(), &req)
+
+	id, err := h.sc.CreateCourier(r.Context(), toDomainCreate(req))
 	if err != nil {
 		switch {
 		case errors.Is(err, errs.ErrInvalid):
-			a.logger.Warn("bad request", sl.Err(err))
+			h.logger.Warn("create courier: invalid input", sl.Err(err))
 			w.WriteHeader(http.StatusBadRequest)
 		case errors.Is(err, errs.ErrConflict):
-			a.logger.Warn("bad request", sl.Err(err))
+			h.logger.Warn("create courier: conflict", sl.Err(err))
 			w.WriteHeader(http.StatusConflict)
 		default:
-			a.logger.Warn("internal error", sl.Err(err))
+			h.logger.Error("create courier", sl.Err(err))
 			w.WriteHeader(http.StatusInternalServerError)
 		}
 		return
 	}
 
-	a.logger.Info("сourier was successfully created")
-	w.WriteHeader(http.StatusCreated)
+	h.logger.Info("create courier: ok", slog.Any("id", id))
+	response.WriteWithText(w, http.StatusCreated, "id", id)
 }
 
-func (a *Handler) updateCourier(w http.ResponseWriter, r *http.Request) {
-	var req models.CourierUpdate
+func (h *Handler) updateCourier(w http.ResponseWriter, r *http.Request) {
+	var req CourierUpdateDTO
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		a.logger.Warn("bad request", sl.Err(err))
+		h.logger.Warn("decode body", sl.Err(err))
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
-	err := a.sc.UpdateCourier(r.Context(), &req)
-	if err != nil {
+
+	if err := h.sc.UpdateCourier(r.Context(), toDomainUpdate(req)); err != nil {
 		switch {
 		case errors.Is(err, errs.ErrInvalid):
-			a.logger.Warn("bad request", sl.Err(err))
+			h.logger.Warn("update courier: invalid input", sl.Err(err))
 			w.WriteHeader(http.StatusBadRequest)
 		case errors.Is(err, errs.ErrNotFound):
-			a.logger.Warn("courier is not found")
+			h.logger.Warn("update courier: not found")
 			w.WriteHeader(http.StatusNotFound)
 		case errors.Is(err, errs.ErrConflict):
-			a.logger.Warn("bad request", sl.Err(err))
+			h.logger.Warn("update courier: conflict", sl.Err(err))
 			w.WriteHeader(http.StatusConflict)
 		default:
-			a.logger.Warn("internal error", sl.Err(err))
+			h.logger.Error("update courier", sl.Err(err))
 			w.WriteHeader(http.StatusInternalServerError)
 		}
 		return
 	}
 
-	a.logger.Info("сourier was successfully updated")
+	h.logger.Info("update courier: ok")
 	w.WriteHeader(http.StatusOK)
 }

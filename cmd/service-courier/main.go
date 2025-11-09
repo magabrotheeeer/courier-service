@@ -2,42 +2,62 @@ package main
 
 import (
 	"context"
-	"log/slog"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
-	"time"
 
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/config"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/logger"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/server"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/repository"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/repository/postgres"
 	service "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/service"
+	"github.com/spf13/pflag"
 )
 
 func main() {
 	ctx := context.Background()
-	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelDebug}))
 
-	cfg := config.MustLoad()
+	portFlag := pflag.IntP("port", "p", 0, "HTTP server port")
+	pflag.Parse()
 
-	dbConnection := postgres.InitPool(ctx, cfg.DSN(), logger)
+	cfg, err := config.MustLoad()
+	if err != nil {
+		_, _ = os.Stderr.WriteString("load config: " + err.Error() + "\n")
+		os.Exit(1)
+	}
 
-	st := repository.New(dbConnection)
+	if *portFlag != 0 {
+		cfg.Port = *portFlag
+	}
+
+	log := logger.New(cfg.LogLevel, os.Stdout)
+	log.Info("starting with port", "port", cfg.Port)
+
+	pool, err := postgres.InitPool(ctx, cfg.DSN(), postgres.PoolOpts{
+		MaxConns:        cfg.DB.Pool.MaxConns,
+		MinConns:        cfg.DB.Pool.MinConns,
+		MaxConnLifetime: cfg.DB.Pool.MaxConnLifetime,
+	}, log)
+	if err != nil {
+		log.Error("init db pool", "err", err)
+		os.Exit(1)
+	}
+
+	st := repository.New(pool)
 	defer st.Close()
 
 	sc := service.NewServiceCourier(st)
-	h := handler.New(sc, logger)
+	h := handler.New(sc, log)
 	router := handler.RegisterRoutes(h)
-	srv := server.New(cfg.Port, router, logger)
+	srv := server.New(strconv.Itoa(cfg.Port), router, log)
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
 	go srv.Start()
-
 	<-ctx.Done()
-
-	srv.Shutdown(5 * time.Second)
+	srv.Shutdown(cfg.ShutdownTimeout)
 }

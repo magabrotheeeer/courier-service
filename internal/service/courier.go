@@ -27,9 +27,9 @@ func (sc *ServiceCourier) ListCouriers(ctx context.Context) ([]*models.Courier, 
 	return sc.storage.ListCouriers(ctx)
 }
 
-func (sc *ServiceCourier) CreateCourier(ctx context.Context, model *models.Courier) error {
+func (sc *ServiceCourier) CreateCourier(ctx context.Context, model *models.Courier) (int, error) {
 	if err := validateCourier(model); err != nil {
-		return err
+		return 0, err
 	}
 	return sc.storage.CreateCourier(ctx, model)
 }

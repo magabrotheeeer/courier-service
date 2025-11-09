@@ -2,35 +2,61 @@ package postgres
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
-	"os"
 	"time"
 
-	"github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/sl"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func InitPool(ctx context.Context, connection string, logger *slog.Logger) *pgxpool.Pool {
-	cfg, err := pgxpool.ParseConfig(connection)
+type PoolOpts struct {
+	MaxConns        int32
+	MinConns        int32
+	MaxConnLifetime time.Duration
+}
+
+func InitPool(ctx context.Context, dsn string, o PoolOpts, logger *slog.Logger) (*pgxpool.Pool, error) {
+	cfg, err := pgxpool.ParseConfig(dsn)
 	if err != nil {
-		logger.Error("failed to parse config pgxpool", sl.Err(err))
-		os.Exit(1)
+		return nil, fmt.Errorf("parse pgxpool config: %w", err)
 	}
-	cfg.MaxConns = 10
-	cfg.MaxConnLifetime = time.Hour
-	cfg.MinConns = 5
+	if o.MaxConns > 0 {
+		cfg.MaxConns = o.MaxConns
+	}
+	cfg.MinConns = o.MinConns
+	cfg.MaxConnLifetime = o.MaxConnLifetime
 
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
-		logger.Error("failed to create pool", sl.Err(err))
-		os.Exit(1)
+		return nil, fmt.Errorf("create pgxpool: %w", err)
 	}
 
-	err = pool.Ping(ctx)
-	if err != nil {
-		logger.Error("failed to ping db", sl.Err(err))
-		os.Exit(1)
-	}
+	const attempts = 5
+	const delay    = 300 * time.Millisecond
 
-	return pool
+	var pingErr error
+	for i := 1; i <= attempts; i++ {
+		pingErr = pool.Ping(ctx)
+		if pingErr == nil {
+			if i > 1 {
+				logger.Info("ping db: ok", slog.Int("attempt", i))
+			}
+			return pool, nil
+		}
+
+		if i == attempts {
+			logger.Error("ping db", "err", pingErr, slog.Int("attempts", attempts))
+			return nil, fmt.Errorf("ping db after %d attempts: %w", attempts, pingErr)
+		}
+
+		logger.Warn("ping db: retry", "err", pingErr, slog.Int("attempt", i))
+
+		select {
+		case <-ctx.Done():
+			return nil, fmt.Errorf("ping db: context done: %w", ctx.Err())
+		case <-time.After(delay):
+		}
+	}
+	return nil, fmt.Errorf("ping db: unexpected state")
 }
+

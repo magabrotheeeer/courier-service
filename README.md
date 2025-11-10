@@ -1,65 +1,39 @@
-## Быстрый запуск приложения c использованием Taskfile
-1) Склонировать и перейти
+# Service-Courier
+## Быстрый запуск
 
-`git clone <repo-url>`
+0) Предусловия:
+- Docker + Docker Compose
 
-`cd course-go-avito-magabrotheeeer`
+- Go (для запуска сервиса локально)
 
-2) Создать .env
+- (опц.) Task (go install github.com/go-task/task/v3/cmd/task@latest)
 
-`cp .env.example .env`
+1) Клонирование:
+```bash
+git clone <repo-url>
+cd course-go-avito-magabrotheeeer
+```
 
-3) Поднять Postgres и применить миграции
+2) .env:
+```bash
+cp .env.example .env
+```
 
-`task app:up`
-
+### Вариант с Taskfile
+3) Поднять Postgres и накатить миграции:
+```bash
+task app:up
+```
+### Вариант без Taskfile
+3) Поднять Postgres и накатить миграции:
+```bash
+docker compose up -d postgres migrator
+# или просто
+docker compose up -d
+```
 4) Запустить сервис
-
-`go run ./cmd/service-courier/main.go`
-
-Можно указать `port` через флаг `--port`. Например: `go run ./cmd/service-courier --port 1111`.
-
-В таком случае будет порт 1111, несмотря на то, что в .env-файле указан 8080.
-
-## Если нет Taskfile
-1) Склонировать и перейти
-
-`git clone <repo-url>`
-
-`cd course-go-avito-magabrotheeeer`
-
-2) Создать .env
-
-`cp .env.example .env`
-
-3) Поднимаем Postgres через Docker Compose 
-
-`docker compose up -d postgres`
-
-4) Устанавливаем goose
-
-`go install github.com/pressly/goose/v3/cmd/goose@latest`
-
-5) Применяем миграции
-
-`export GOOSE_DRIVER=postgres`
-
-`export GOOSE_DBSTRING="<ваша строка подключения>"`
-
-`goose -dir ./migrations up`
-
-Если Windows PowerShell
-
-`$env:GOOSE_DRIVER="postgres"`
-
-`$env:GOOSE_DBSTRING="<ваша строка подключения>"`
-
-`goose -dir ./migrations up`
-
-6) Запускаем сервис
-
-`go run ./cmd/service-courier/main.go`
-
-или переопределяем порт:
-
-`go run ./cmd/service-courier/main.go --port 1111`
+```bash
+go run ./cmd/service-courier/main.go
+# или переопределить порт флагом (имеет приоритет над .env)
+go run ./cmd/service-courier/main.go --port 1111
+```

@@ -6,6 +6,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER} # Имя пользователя БД
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD} # Пароль (замените на свой!)
       POSTGRES_DB: ${POSTGRES_DB} # База данных, создаваемая при запуске
+      POSTGRES_SSLMODE: ${POSTGRES_SSLMODE}
     volumes:
       - pgdata:/var/lib/postgresql/data # Хранилище данных
     ports:
@@ -28,7 +29,7 @@ services:
         condition: service_healthy
     environment:
       GOOSE_DRIVER: postgres
-      GOOSE_DBSTRING: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable
+      GOOSE_DBSTRING: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=${POSTGRES_SSLMODE}
     entrypoint:
       - sh
       - -c

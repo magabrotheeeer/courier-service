@@ -34,7 +34,6 @@ func main() {
 	}
 
 	log := logger.New(cfg.LogLevel, os.Stdout)
-	log.Info("starting with port", "port", cfg.Port)
 
 	pool, err := postgres.InitPool(ctx, cfg.DSN(), postgres.PoolOpts{
 		MaxConns:        cfg.DB.Pool.MaxConns,

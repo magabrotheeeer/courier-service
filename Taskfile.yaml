@@ -2,33 +2,36 @@ version: "3"
 
 dotenv: [".env"]
 
-vars:
-  DB_HOST: "{{.POSTGRES_HOST}}"
-  DB_PORT: "{{.POSTGRES_PORT}}"
-  DB_USER: "{{.POSTGRES_USER}}"
-  DB_PASS: "{{.POSTGRES_PASSWORD}}"
-  DB_NAME: "{{.POSTGRES_DB}}"
-  DB_SSLMODE: "{{.POSTGRES_SSL}}"
-
-  GOOSE_DRIVER: "postgres"
-  GOOSE_DBSTRING: "postgres://{{.DB_USER}}:{{.DB_PASS}}@{{.DB_HOST}}:{{.DB_PORT}}/{{.DB_NAME}}?sslmode={{.DB_SSLMODE}}"
-
 tasks:
-  migrate:up:
-    env:
-      GOOSE_DRIVER: "{{.GOOSE_DRIVER}}"
-      GOOSE_DBSTRING: "{{.GOOSE_DBSTRING}}"
-    cmds:
-      - go run github.com/pressly/goose/v3/cmd/goose@v3.26.0 -dir ./migrations up
-
-  migrate:down:
-    env:
-      GOOSE_DRIVER: "{{.GOOSE_DRIVER}}"
-      GOOSE_DBSTRING: "{{.GOOSE_DBSTRING}}"
-    cmds:
-      - go run github.com/pressly/goose/v3/cmd/goose@v3.26.0 -dir ./migrations down
-
+  # Поднять Postgres и автоматически накатить миграции (через сервис migrator)
   app:up:
     cmds:
-      - docker compose up -d postgres
-      - task migrate:up
+      - docker compose up -d postgres migrator
+
+  # Полностью остановить окружение
+  app:down:
+    cmds:
+      - docker compose down
+
+  # Полный сброс данных и повторный подъём с миграциями
+  app:reset:
+    cmds:
+      - docker compose down -v
+      - docker compose up -d postgres migrator
+
+  # Ручной прогон миграций "up" (повторно накатит только недостающие)
+  migrate:up:
+    cmds:
+      - docker compose run --rm migrator
+
+  # Ручной откат миграций (down)
+  migrate:down:
+    cmds:
+      - docker compose run --rm golang:1.22-alpine sh -c \
+        'cd /app && GOOSE_DRIVER=postgres GOOSE_DBSTRING="postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable" \
+         go run github.com/pressly/goose/v3/cmd/goose@v3.26.0 -dir ./migrations down'
+
+  # Для отладки — показать фактическую строку подключения, которую использует migrator
+  debug:env:
+    cmds:
+      - echo postgres://${POSTGRES_USER}:****@postgres:5432/${POSTGRES_DB}?sslmode=disable

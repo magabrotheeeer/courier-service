@@ -7,10 +7,10 @@ import (
 )
 
 type ServiceCourier struct {
-	repo сourierRepository
+	repo courierRepository
 }
 
-func NewServiceCourier(repo сourierRepository) *ServiceCourier {
+func NewServiceCourier(repo courierRepository) *ServiceCourier {
 	return &ServiceCourier{
 		repo: repo,
 	}

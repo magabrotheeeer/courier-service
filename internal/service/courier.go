@@ -7,12 +7,12 @@ import (
 )
 
 type ServiceCourier struct {
-	storage сourierRepository
+	repo сourierRepository
 }
 
-func NewServiceCourier(storage сourierRepository) *ServiceCourier {
+func NewServiceCourier(repo сourierRepository) *ServiceCourier {
 	return &ServiceCourier{
-		storage: storage,
+		repo: repo,
 	}
 }
 
@@ -20,22 +20,22 @@ func (sc *ServiceCourier) GetCourier(ctx context.Context, id int64) (*models.Cou
 	if err := validateID(id); err != nil {
 		return nil, err
 	}
-	return sc.storage.GetCourier(ctx, id)
+	return sc.repo.GetCourier(ctx, id)
 }
 
 func (sc *ServiceCourier) ListCouriers(ctx context.Context) ([]*models.Courier, error) {
-	return sc.storage.ListCouriers(ctx)
+	return sc.repo.ListCouriers(ctx)
 }
 
 func (sc *ServiceCourier) CreateCourier(ctx context.Context, model *models.Courier) (int, error) {
 	if err := validateCourier(model); err != nil {
 		return 0, err
 	}
-	return sc.storage.CreateCourier(ctx, model)
+	return sc.repo.CreateCourier(ctx, model)
 }
 func (sc *ServiceCourier) UpdateCourier(ctx context.Context, model *models.CourierUpdate) error {
 	if err := validateCourierUpdate(model); err != nil {
 		return err
 	}
-	return sc.storage.UpdateCourier(ctx, model)
+	return sc.repo.UpdateCourier(ctx, model)
 }

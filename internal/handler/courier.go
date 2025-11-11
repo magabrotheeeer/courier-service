@@ -58,7 +58,7 @@ func (h *Handler) getCourier(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.logger.Info("get courier: ok", slog.Int64("id", id))
-	response.WriteWithData(w, http.StatusOK, toDTO(*res))
+	response.WriteData(w, http.StatusOK, toDTO(*res))
 }
 
 func (h *Handler) listCouriers(w http.ResponseWriter, r *http.Request) {
@@ -75,7 +75,7 @@ func (h *Handler) listCouriers(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.logger.Info("list couriers: ok", slog.Int("count", len(out)))
-	response.WriteWithData(w, http.StatusOK, out)
+	response.WriteData(w, http.StatusOK, out)
 }
 
 func (h *Handler) createCourier(w http.ResponseWriter, r *http.Request) {
@@ -103,7 +103,7 @@ func (h *Handler) createCourier(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.logger.Info("create courier: ok", slog.Any("id", id))
-	response.WriteWithText(w, http.StatusCreated, "id", id)
+	response.WriteText(w, http.StatusCreated, "id", id)
 }
 
 func (h *Handler) updateCourier(w http.ResponseWriter, r *http.Request) {

@@ -1,0 +1,42 @@
+services:
+  postgres:
+    image: postgres:15 # Официальный образ PostgreSQL
+    container_name: my-postgres # Имя контейнера
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER} # Имя пользователя БД
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD} # Пароль (замените на свой!)
+      POSTGRES_DB: ${POSTGRES_DB} # База данных, создаваемая при запуске
+      POSTGRES_SSLMODE: ${POSTGRES_SSLMODE}
+    volumes:
+      - pgdata:/var/lib/postgresql/data # Хранилище данных
+    ports:
+      - "${POSTGRES_PORT}:5432" # Проброс порта: хост:контейнер
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  migrator:
+    image: golang:1.25-alpine
+    container_name: goose-migrator
+    working_dir: /app
+    volumes:
+      - ./:/app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      GOOSE_DRIVER: postgres
+      GOOSE_DBSTRING: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=${POSTGRES_SSLMODE}
+    entrypoint:
+      - sh
+      - -c
+      - >
+        go run github.com/pressly/goose/v3/cmd/goose@v3.26.0
+        -dir ./migrations up
+    restart: "no"
+
+volumes:
+  pgdata: # Объявление Named Volume

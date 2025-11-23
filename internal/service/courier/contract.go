@@ -11,5 +11,6 @@ type CourierRepository interface {
 	ListCouriers(ctx context.Context) ([]*models.Courier, error)
 	CreateCourier(ctx context.Context, model *models.Courier) (int, error)
 	UpdateCourier(ctx context.Context, model *models.CourierUpdate) error
-	FindCourierByStatus(ctx context.Context, status string) (int, error)
+	FindCourierByStatus(ctx context.Context, status models.CourierStatus) (int, error)
+	IncrementCompletedDeliveriesTotal(ctx context.Context, ID int) error
 }

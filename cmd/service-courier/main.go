@@ -6,6 +6,7 @@ import (
 	"os/signal"
 	"strconv"
 	"syscall"
+	"time"
 
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler"
 	courierhandler "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/courier"
@@ -62,6 +63,7 @@ func main() {
 
 	router := handler.RegisterRoutes(ch, dh)
 	srv := server.New(strconv.Itoa(cfg.Port), router, log)
+	<-time.Tick(10 * time.Second)
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()

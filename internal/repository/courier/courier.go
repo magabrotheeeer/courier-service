@@ -147,13 +147,13 @@ func (cr *CourierRepository) UpdateCourier(ctx context.Context, u *models.Courie
 	return nil
 }
 
-func (cr *CourierRepository) FindCourierByStatus(ctx context.Context, status string) (int, error) {
+func (cr *CourierRepository) FindCourierByStatus(ctx context.Context, status models.CourierStatus) (int, error) {
 	q := cr.sb.
 		Select("id").
 		From("couriers").
 		Where(sq.Eq{"status": status}).
 		Limit(1)
-	
+
 	sql, args, err := q.ToSql()
 	if err != nil {
 		return 0, err
@@ -169,4 +169,23 @@ func (cr *CourierRepository) FindCourierByStatus(ctx context.Context, status str
 	default:
 		return id, nil
 	}
+}
+
+func (cr *CourierRepository) IncrementCompletedDeliveriesTotal(ctx context.Context, ID int) error {
+	q := cr.sb.
+		Update("couriers").
+		Set("completed_deliveries_total", sq.Expr("completed_deliveries_total + 1")).
+		Where(sq.Eq{"id": ID})
+	sql, args, err := q.ToSql()
+	if err != nil {
+		return err
+	}
+	tag, err := cr.txm.Exec(ctx, sql, args...)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return errs.ErrNotFound
+	}
+	return nil
 }

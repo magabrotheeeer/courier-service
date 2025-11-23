@@ -35,12 +35,11 @@ func (dh *DeliveryHandler) DeliveryAssign(w http.ResponseWriter, r *http.Request
 		case errors.Is(err, errs.ErrConflict):
 			dh.logger.Warn("delivery assign: all couriers are busy", sl.Err(err))
 			w.WriteHeader(http.StatusConflict)
-			return
 		default:
 			dh.logger.Warn("delivery assign: internal error", sl.Err(err))
 			w.WriteHeader(http.StatusInternalServerError)
-			return
 		}
+		return
 	}
 
 	dh.logger.Info("assign courier: ok")
@@ -60,12 +59,11 @@ func (dh *DeliveryHandler) DeliveryUnassign(w http.ResponseWriter, r *http.Reque
 		case errors.Is(err, errs.ErrNotFound):
 			dh.logger.Warn("delivery unassign: relation courier and delivery not found", sl.Err(err))
 			w.WriteHeader(http.StatusNotFound)
-			return
 		default:
 			dh.logger.Warn("delivery unassign: internal error", sl.Err(err))
 			w.WriteHeader(http.StatusInternalServerError)
-			return
 		}
+		return
 	}
 	dh.logger.Info("unassign courier: ok")
 	response.WriteData(w, http.StatusOK, dtodelivery.ToDeliveryResponseUnassign(*res))

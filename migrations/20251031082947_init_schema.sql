@@ -4,7 +4,7 @@ CREATE TABLE couriers (
     id          BIGSERIAL PRIMARY KEY,
     name        TEXT NOT NULL,
     phone       TEXT NOT NULL UNIQUE,
-    status      TEXT NOT NULL, -- например: 'available', 'busy', 'paused'
+    status      TEXT NOT NULL DEFAULT 'available',-- например: 'available', 'busy', 'paused'
     created_at  TIMESTAMP DEFAULT now(),
     updated_at  TIMESTAMP DEFAULT now()
 );
@@ -12,5 +12,5 @@ CREATE TABLE couriers (
 
 -- +goose Down
 -- +goose StatementBegin
-DROP TABLE couriers; 
+DROP TABLE couriers;
 -- +goose StatementEnd

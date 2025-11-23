@@ -1,4 +1,4 @@
-package repository
+package courierrepository
 
 import (
 	"context"
@@ -7,31 +7,29 @@ import (
 
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/errs"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/models"
+	tx "github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/txmanager"
 
 	sq "github.com/Masterminds/squirrel"
 	"github.com/jackc/pgerrcode"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-type Repository struct {
-	db *pgxpool.Pool
-	sb sq.StatementBuilderType
+type CourierRepository struct {
+	txm *tx.Manager
+	sb  sq.StatementBuilderType
 }
 
-func New(db *pgxpool.Pool) *Repository {
-	return &Repository{
-		db: db,
-		sb: sq.StatementBuilder.PlaceholderFormat(sq.Dollar),
+func NewCourierRepository(txm *tx.Manager) *CourierRepository {
+	return &CourierRepository{
+		txm: txm,
+		sb:  sq.StatementBuilder.PlaceholderFormat(sq.Dollar),
 	}
 }
 
-func (r *Repository) Close() { r.db.Close() }
-
-func (r *Repository) GetCourier(ctx context.Context, id int64) (*models.Courier, error) {
-	q := r.sb.
-		Select("id", "name", "phone", "status").
+func (cr *CourierRepository) GetCourier(ctx context.Context, id int64) (*models.Courier, error) {
+	q := cr.sb.
+		Select("id", "name", "phone", "status", "transport_type").
 		From("couriers").
 		Where(sq.Eq{"id": id}).
 		Limit(1)
@@ -42,7 +40,7 @@ func (r *Repository) GetCourier(ctx context.Context, id int64) (*models.Courier,
 	}
 
 	var res models.Courier
-	err = r.db.QueryRow(ctx, sql, args...).Scan(&res.ID, &res.Name, &res.Phone, &res.Status)
+	err = cr.txm.QueryRow(ctx, sql, args...).Scan(&res.ID, &res.Name, &res.Phone, &res.Status, &res.Transport)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		return nil, fmt.Errorf("%w", errs.ErrNotFound)
@@ -53,9 +51,9 @@ func (r *Repository) GetCourier(ctx context.Context, id int64) (*models.Courier,
 	}
 }
 
-func (r *Repository) ListCouriers(ctx context.Context) ([]*models.Courier, error) {
-	q := r.sb.
-		Select("id", "name", "phone", "status").
+func (cr *CourierRepository) ListCouriers(ctx context.Context) ([]*models.Courier, error) {
+	q := cr.sb.
+		Select("id", "name", "phone", "status", "transport_type").
 		From("couriers").
 		OrderBy("id ASC")
 
@@ -64,7 +62,7 @@ func (r *Repository) ListCouriers(ctx context.Context) ([]*models.Courier, error
 		return nil, err
 	}
 
-	rows, err := r.db.Query(ctx, sql, args...)
+	rows, err := cr.txm.Query(ctx, sql, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -73,7 +71,7 @@ func (r *Repository) ListCouriers(ctx context.Context) ([]*models.Courier, error
 	var res []*models.Courier
 	for rows.Next() {
 		var m models.Courier
-		if err := rows.Scan(&m.ID, &m.Name, &m.Phone, &m.Status); err != nil {
+		if err := rows.Scan(&m.ID, &m.Name, &m.Phone, &m.Status, &m.Transport); err != nil {
 			return nil, err
 		}
 		res = append(res, &m)
@@ -84,11 +82,11 @@ func (r *Repository) ListCouriers(ctx context.Context) ([]*models.Courier, error
 	return res, nil
 }
 
-func (r *Repository) CreateCourier(ctx context.Context, m *models.Courier) (int, error) {
-	q := r.sb.
+func (cr *CourierRepository) CreateCourier(ctx context.Context, m *models.Courier) (int, error) {
+	q := cr.sb.
 		Insert("couriers").
-		Columns("name", "phone", "status").
-		Values(m.Name, m.Phone, m.Status).
+		Columns("name", "phone", "status", "transport_type").
+		Values(m.Name, m.Phone, m.Status, m.Transport).
 		Suffix("RETURNING id")
 
 	sql, args, err := q.ToSql()
@@ -97,7 +95,7 @@ func (r *Repository) CreateCourier(ctx context.Context, m *models.Courier) (int,
 	}
 
 	var id int
-	err = r.db.QueryRow(ctx, sql, args...).Scan(&id)
+	err = cr.txm.QueryRow(ctx, sql, args...).Scan(&id)
 	if err != nil {
 		var pgErr *pgconn.PgError
 		switch {
@@ -110,8 +108,8 @@ func (r *Repository) CreateCourier(ctx context.Context, m *models.Courier) (int,
 	return id, nil
 }
 
-func (r *Repository) UpdateCourier(ctx context.Context, u *models.CourierUpdate) error {
-	ub := r.sb.Update("couriers").Where(sq.Eq{"id": u.ID})
+func (cr *CourierRepository) UpdateCourier(ctx context.Context, u *models.CourierUpdate) error {
+	ub := cr.sb.Update("couriers").Where(sq.Eq{"id": u.ID})
 
 	if u.Name != nil {
 		ub = ub.Set("name", *u.Name)
@@ -122,6 +120,9 @@ func (r *Repository) UpdateCourier(ctx context.Context, u *models.CourierUpdate)
 	if u.Status != nil {
 		ub = ub.Set("status", *u.Status)
 	}
+	if u.Transport != nil {
+		ub = ub.Set("transport_type", *u.Transport)
+	}
 	ub = ub.Set("updated_at", sq.Expr("now()"))
 
 	sql, args, err := ub.ToSql()
@@ -129,7 +130,7 @@ func (r *Repository) UpdateCourier(ctx context.Context, u *models.CourierUpdate)
 		return err
 	}
 
-	res, err := r.db.Exec(ctx, sql, args...)
+	res, err := cr.txm.Exec(ctx, sql, args...)
 	if err != nil {
 		var pgErr *pgconn.PgError
 		switch {
@@ -144,4 +145,28 @@ func (r *Repository) UpdateCourier(ctx context.Context, u *models.CourierUpdate)
 		return fmt.Errorf("%w", errs.ErrNotFound)
 	}
 	return nil
+}
+
+func (cr *CourierRepository) FindCourierByStatus(ctx context.Context, status string) (int, error) {
+	q := cr.sb.
+		Select("id").
+		From("couriers").
+		Where(sq.Eq{"status": status}).
+		Limit(1)
+	
+	sql, args, err := q.ToSql()
+	if err != nil {
+		return 0, err
+	}
+
+	var id int
+	err = cr.txm.QueryRow(ctx, sql, args...).Scan(&id)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return 0, fmt.Errorf("%w", errs.ErrConflict)
+	case err != nil:
+		return 0, err
+	default:
+		return id, nil
+	}
 }

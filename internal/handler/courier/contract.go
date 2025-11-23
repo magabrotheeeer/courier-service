@@ -1,4 +1,4 @@
-package handler
+package courierhandler
 
 import (
 	"context"
@@ -12,3 +12,4 @@ type courierService interface {
 	CreateCourier(ctx context.Context, model *models.Courier) (int, error)
 	UpdateCourier(ctx context.Context, model *models.CourierUpdate) error
 }
+

@@ -1,0 +1,13 @@
+package deliveryservice
+
+import (
+	"context"
+
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/models"
+)
+
+type deliveryRepository interface {
+	CreateDelivery(ctx context.Context, mod *models.Delivery) (int, error)
+	DeleteDelivery(ctx context.Context, orderID string) error
+	FindDeliveryByOrderID(ctx context.Context, orderID string) (*models.Delivery, error)
+}

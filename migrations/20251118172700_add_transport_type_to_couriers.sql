@@ -1,0 +1,10 @@
+-- +goose Up
+-- +goose StatementBegin
+ALTER TABLE couriers
+ADD COLUMN transport_type TEXT NOT NULL DEFAULT 'on_foot';
+-- +goose StatementEnd
+
+-- +goose Down
+-- +goose StatementBegin
+DROP COLUMN transport_type;
+-- +goose StatementEnd

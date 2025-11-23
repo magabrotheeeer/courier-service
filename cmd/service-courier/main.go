@@ -8,12 +8,17 @@ import (
 	"syscall"
 
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler"
+	courierhandler "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/courier"
+	deliveryhandler "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/delivery"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/config"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/logger"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/server"
-	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/repository"
+	courierrepository "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/repository/courier"
+	deliveryrepository "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/repository/delivery"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/repository/postgres"
-	service "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/service"
+	courierservice "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/service/courier"
+	deliveryservice "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/service/delivery"
+	tx "github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/txmanager"
 	"github.com/spf13/pflag"
 )
 
@@ -45,12 +50,17 @@ func main() {
 		os.Exit(1)
 	}
 
-	st := repository.New(pool)
-	defer st.Close()
+	txm := tx.New(pool)
+	cr := courierrepository.NewCourierRepository(txm)
+	dr := deliveryrepository.NewDeliveryRepository(txm)
 
-	sc := service.NewServiceCourier(st)
-	h := handler.New(sc, log)
-	router := handler.RegisterRoutes(h)
+	cs := courierservice.NewCourierService(cr, txm)
+	ds := deliveryservice.NewDeliveryService(dr, cr, txm)
+
+	ch := courierhandler.NewCourierHandler(cs, log)
+	dh := deliveryhandler.NewDeliveryHandler(ds, log)
+
+	router := handler.RegisterRoutes(ch, dh)
 	srv := server.New(strconv.Itoa(cfg.Port), router, log)
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
@@ -59,4 +69,5 @@ func main() {
 	go srv.Start()
 	<-ctx.Done()
 	srv.Shutdown(cfg.ShutdownTimeout)
+	pool.Close()
 }

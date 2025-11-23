@@ -27,7 +27,7 @@ func NewDeliveryService(dr deliveryRepository, cr courierservice.CourierReposito
 func (ds *DeliveryService) DeliveryAssign(ctx context.Context, orderID string) (*models.Delivery, error) {
 	var del models.Delivery
 	err := ds.txm.Do(ctx, func(ctx context.Context) error {
-		id, err := ds.cr.FindCourierByStatus(ctx, models.StatusAvailable)
+		id, err := ds.cr.FindAvailableCourierWithMinCompleted(ctx, models.StatusAvailable)
 		if err != nil {
 			return err
 		}

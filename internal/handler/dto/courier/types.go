@@ -8,7 +8,7 @@ type CourierCreate struct {
 }
 
 type CourierUpdate struct {
-	ID        int64   `json:"id"`
+	ID        int     `json:"id"`
 	Name      *string `json:"name,omitempty"`
 	Phone     *string `json:"phone,omitempty"`
 	Status    *string `json:"status,omitempty"`
@@ -16,14 +16,14 @@ type CourierUpdate struct {
 }
 
 type CourierResponse struct {
-	ID     int64  `json:"id"`
+	ID     int    `json:"id"`
 	Name   string `json:"name"`
 	Phone  string `json:"phone"`
 	Status string `json:"status"`
 }
 
 type CourierResponseList struct {
-	ID        int64  `json:"id"`
+	ID        int    `json:"id"`
 	Name      string `json:"name"`
 	Status    string `json:"status"`
 	Transport string `json:"transport_type"`

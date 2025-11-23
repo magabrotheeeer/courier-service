@@ -17,7 +17,7 @@ const (
 )
 
 type Courier struct {
-	ID        int64
+	ID        int
 	Name      string
 	Phone     string
 	Status    CourierStatus
@@ -25,14 +25,14 @@ type Courier struct {
 }
 
 type CourierGet struct {
-	ID     int64
+	ID     int
 	Name   string
 	Phone  string
 	Status CourierStatus
 }
 
 type CourierUpdate struct {
-	ID        int64
+	ID        int
 	Name      *string
 	Phone     *string
 	Status    *CourierStatus

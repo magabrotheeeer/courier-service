@@ -67,7 +67,7 @@ func (dh *DeliveryHandler) DeliveryUnassign(w http.ResponseWriter, r *http.Reque
 			return
 		}
 	}
-	dh.logger.Info("assign courier: ok")
+	dh.logger.Info("unassign courier: ok")
 	response.WriteData(w, http.StatusOK, dtodelivery.ToDeliveryResponseUnassign(*res))
 
 }

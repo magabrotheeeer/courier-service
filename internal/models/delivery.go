@@ -4,7 +4,7 @@ import "time"
 
 type Delivery struct {
 	ID        int
-	CourierID int64
+	CourierID int
 	OrderID   string
 	Transport TransportType
 	Deadline  time.Time

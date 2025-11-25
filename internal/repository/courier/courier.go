@@ -147,11 +147,11 @@ func (cr *CourierRepository) UpdateCourier(ctx context.Context, u *models.Courie
 	return nil
 }
 
-func (cr *CourierRepository) FindAvailableCourierWithMinCompleted(ctx context.Context, status models.CourierStatus) (int, error) {
+func (cr *CourierRepository) FindAvailableCourierWithMinCompleted(ctx context.Context) (int, error) {
 	q := cr.sb.
 		Select("id").
 		From("couriers").
-		Where(sq.Eq{"status": status}).
+		Where(sq.Eq{"status": models.StatusAvailable}).
 		OrderBy("completed_deliveries_total ASC", "id ASC").
 		Limit(1)
 

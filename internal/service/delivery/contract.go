@@ -10,4 +10,5 @@ type deliveryRepository interface {
 	CreateDelivery(ctx context.Context, mod *models.Delivery) (int, error)
 	DeleteDelivery(ctx context.Context, orderID string) error
 	FindDeliveryByOrderID(ctx context.Context, orderID string) (*models.Delivery, error)
+	ChangeStatusCourier(ctx context.Context) (int64, error)
 }

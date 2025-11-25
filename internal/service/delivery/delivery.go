@@ -27,10 +27,12 @@ func NewDeliveryService(dr deliveryRepository, cr courierservice.CourierReposito
 func (ds *DeliveryService) DeliveryAssign(ctx context.Context, orderID string) (*models.Delivery, error) {
 	var del models.Delivery
 	err := ds.txm.Do(ctx, func(ctx context.Context) error {
-		id, err := ds.cr.FindAvailableCourierWithMinCompleted(ctx, models.StatusAvailable)
+		// поиск курьера с наименьшим количеством выполненных заказов + status available
+		id, err := ds.cr.FindAvailableCourierWithMinCompleted(ctx)
 		if err != nil {
 			return err
 		}
+		// получаю саму модель
 		courier, err := ds.cr.GetCourier(ctx, int64(id))
 		courier.Status = models.StatusBusy
 		updateCourier := models.CourierUpdate{
@@ -38,10 +40,16 @@ func (ds *DeliveryService) DeliveryAssign(ctx context.Context, orderID string) (
 			Status: &courier.Status,
 		}
 
+		// обновляю статус
 		err = ds.cr.UpdateCourier(ctx, &updateCourier)
 		if err != nil {
 			return err
 		}
+		// увеличиваю счетчик выполненных заказов
+		if err = ds.cr.IncrementCompletedDeliveriesTotal(ctx, courier.ID); err != nil {
+			return err
+		}
+
 		deliveryTime := dtf.NewDeliveryTimeFactory()
 		tr, err := deliveryTime.For(courier.Transport)
 		if err != nil {
@@ -83,9 +91,6 @@ func (ds *DeliveryService) DeliveryUnassign(ctx context.Context, orderID string)
 		}); err != nil {
 			return err
 		}
-		if err = ds.cr.IncrementCompletedDeliveriesTotal(ctx, int(del.CourierID)); err != nil {
-			return err
-		}
 
 		if err = ds.dr.DeleteDelivery(ctx, orderID); err != nil {
 			return err
@@ -102,4 +107,8 @@ func (ds *DeliveryService) DeliveryUnassign(ctx context.Context, orderID string)
 	}
 
 	return res, nil
+}
+
+func (ds *DeliveryService) ChangeStatusCourier(ctx context.Context) (int64, error) {
+	return ds.dr.ChangeStatusCourier(ctx)
 }

@@ -82,3 +82,19 @@ func (dr *DeliveryRepository) FindDeliveryByOrderID(ctx context.Context, orderID
 	}
 
 }
+func (dr *DeliveryRepository) ChangeStatusCourier(ctx context.Context) (int64, error) {
+	const q = `
+        UPDATE couriers AS c
+        SET    status = 'available',
+               updated_at = NOW()
+        FROM   delivery AS d
+        WHERE  d.courier_id = c.id
+          AND  d.deadline   < NOW()
+          AND  c.status     = 'busy';
+    `
+	tag, err := dr.txm.Exec(ctx, q)
+	if err != nil {
+		return 0, err
+	}
+	return tag.RowsAffected(), nil
+}

@@ -6,7 +6,6 @@ import (
 	"os/signal"
 	"strconv"
 	"syscall"
-	"time"
 
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler"
 	courierhandler "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/courier"
@@ -17,6 +16,7 @@ import (
 	courierrepository "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/repository/courier"
 	deliveryrepository "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/repository/delivery"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/repository/postgres"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/scheduler"
 	courierservice "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/service/courier"
 	deliveryservice "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/service/delivery"
 	tx "github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/txmanager"
@@ -63,10 +63,12 @@ func main() {
 
 	router := handler.RegisterRoutes(ch, dh)
 	srv := server.New(strconv.Itoa(cfg.Port), router, log)
-	<-time.Tick(10 * time.Second)
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
+
+	sc := scheduler.NewScheduler(ds, log, cfg.SchedulerInterval)
+	go sc.Start(ctx)
 
 	go srv.Start()
 	<-ctx.Done()

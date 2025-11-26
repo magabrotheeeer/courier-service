@@ -15,7 +15,7 @@ import (
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/server"
 	courierrepository "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/repository/courier"
 	deliveryrepository "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/repository/delivery"
-	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/repository/postgres"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/postgres"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/scheduler"
 	courierservice "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/service/courier"
 	deliveryservice "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/service/delivery"

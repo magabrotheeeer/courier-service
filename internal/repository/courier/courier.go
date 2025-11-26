@@ -149,10 +149,12 @@ func (cr *CourierRepository) UpdateCourier(ctx context.Context, u *models.Courie
 
 func (cr *CourierRepository) FindAvailableCourierWithMinCompleted(ctx context.Context) (int, error) {
 	q := cr.sb.
-		Select("id").
-		From("couriers").
-		Where(sq.Eq{"status": models.StatusAvailable}).
-		OrderBy("completed_deliveries_total ASC", "id ASC").
+		Select("c.id").
+		From("couriers c").
+		LeftJoin("delivery d ON d.courier_id = c.id").
+		Where(sq.Eq{"c.status": models.StatusAvailable}).
+		GroupBy("c.id").
+		OrderBy("COUNT(d.id) ASC", "c.id ASC").
 		Limit(1)
 
 	sql, args, err := q.ToSql()
@@ -164,29 +166,10 @@ func (cr *CourierRepository) FindAvailableCourierWithMinCompleted(ctx context.Co
 	err = cr.txm.QueryRow(ctx, sql, args...).Scan(&id)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
-		return 0, fmt.Errorf("%w", errs.ErrConflict)
+		return 0, fmt.Errorf("%w", errs.ErrConflict) 
 	case err != nil:
 		return 0, err
 	default:
 		return id, nil
 	}
-}
-
-func (cr *CourierRepository) IncrementCompletedDeliveriesTotal(ctx context.Context, ID int) error {
-	q := cr.sb.
-		Update("couriers").
-		Set("completed_deliveries_total", sq.Expr("completed_deliveries_total + 1")).
-		Where(sq.Eq{"id": ID})
-	sql, args, err := q.ToSql()
-	if err != nil {
-		return err
-	}
-	tag, err := cr.txm.Exec(ctx, sql, args...)
-	if err != nil {
-		return err
-	}
-	if tag.RowsAffected() == 0 {
-		return errs.ErrNotFound
-	}
-	return nil
 }

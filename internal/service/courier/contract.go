@@ -11,6 +11,9 @@ type CourierRepository interface {
 	ListCouriers(ctx context.Context) ([]*models.Courier, error)
 	CreateCourier(ctx context.Context, model *models.Courier) (int, error)
 	UpdateCourier(ctx context.Context, model *models.CourierUpdate) error
-	FindAvailableCourierWithMinCompleted(ctx context.Context)  (int, error)
-	IncrementCompletedDeliveriesTotal(ctx context.Context, ID int) error
+	FindAvailableCourierWithMinCompleted(ctx context.Context) (int, error)
+}
+
+type Tx interface {
+	Do(ctx context.Context, fn func(ctx context.Context) error) error
 }

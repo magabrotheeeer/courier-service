@@ -4,15 +4,14 @@ import (
 	"context"
 
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/models"
-	tx "github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/txmanager"
 )
 
 type CourierService struct {
 	cr  CourierRepository
-	txm *tx.Manager
+	txm Tx
 }
 
-func NewCourierService(cr CourierRepository, txm *tx.Manager) *CourierService {
+func NewCourierService(cr CourierRepository, txm Tx) *CourierService {
 	return &CourierService{
 		cr:  cr,
 		txm: txm,

@@ -7,16 +7,15 @@ import (
 	dtf "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/deliverytimefactory"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/models"
 	courierservice "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/service/courier"
-	tx "github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/txmanager"
 )
 
 type DeliveryService struct {
-	dr  deliveryRepository
+	dr  DeliveryRepository
 	cr  courierservice.CourierRepository
-	txm *tx.Manager
+	txm Tx
 }
 
-func NewDeliveryService(dr deliveryRepository, cr courierservice.CourierRepository, txm *tx.Manager) *DeliveryService {
+func NewDeliveryService(dr DeliveryRepository, cr courierservice.CourierRepository, txm Tx) *DeliveryService {
 	return &DeliveryService{
 		dr:  dr,
 		cr:  cr,
@@ -25,7 +24,7 @@ func NewDeliveryService(dr deliveryRepository, cr courierservice.CourierReposito
 }
 
 func (ds *DeliveryService) DeliveryAssign(ctx context.Context, orderID string) (*models.Delivery, error) {
-	var del models.Delivery
+	var result models.Delivery
 	err := ds.txm.Do(ctx, func(ctx context.Context) error {
 		// поиск курьера с наименьшим количеством выполненных заказов + status available
 		id, err := ds.cr.FindAvailableCourierWithMinCompleted(ctx)
@@ -34,19 +33,17 @@ func (ds *DeliveryService) DeliveryAssign(ctx context.Context, orderID string) (
 		}
 		// получаю саму модель
 		courier, err := ds.cr.GetCourier(ctx, int64(id))
-		courier.Status = models.StatusBusy
-		updateCourier := models.CourierUpdate{
-			ID:     courier.ID,
-			Status: &courier.Status,
-		}
-
-		// обновляю статус
-		err = ds.cr.UpdateCourier(ctx, &updateCourier)
 		if err != nil {
 			return err
 		}
-		// увеличиваю счетчик выполненных заказов
-		if err = ds.cr.IncrementCompletedDeliveriesTotal(ctx, courier.ID); err != nil {
+		courier.Status = models.StatusBusy
+
+		// обновляю статус
+		err = ds.cr.UpdateCourier(ctx, &models.CourierUpdate{
+			ID:     courier.ID,
+			Status: &courier.Status,
+		})
+		if err != nil {
 			return err
 		}
 
@@ -56,24 +53,23 @@ func (ds *DeliveryService) DeliveryAssign(ctx context.Context, orderID string) (
 			return err
 		}
 
-		del.Deadline = tr.Deadline(time.Now().UTC())
-		del.CourierID = courier.ID
-		del.OrderID = orderID
-		del.Transport = courier.Transport
+		result.Deadline = tr.Deadline(time.Now().UTC())
+		result.CourierID = courier.ID
+		result.OrderID = orderID
+		result.Transport = courier.Transport
 
-		_, err = ds.dr.CreateDelivery(ctx, &del)
+		_, err = ds.dr.CreateDelivery(ctx, &result)
 		if err != nil {
 			return err
 		}
 		return nil
-
 	})
 
 	if err != nil {
 		return nil, err
 	}
 
-	return &del, nil
+	return &result, nil
 }
 
 func (ds *DeliveryService) DeliveryUnassign(ctx context.Context, orderID string) (*models.Delivery, error) {

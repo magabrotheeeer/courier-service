@@ -15,11 +15,11 @@ import (
 )
 
 type CourierHandler struct {
-	sc     courierService
+	sc     CourierService
 	logger *slog.Logger
 }
 
-func NewCourierHandler(sc courierService, logger *slog.Logger) *CourierHandler {
+func NewCourierHandler(sc CourierService, logger *slog.Logger) *CourierHandler {
 	return &CourierHandler{sc: sc, logger: logger}
 }
 

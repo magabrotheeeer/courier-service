@@ -13,11 +13,11 @@ import (
 )
 
 type DeliveryHandler struct {
-	ds     deliveryService
+	ds     DeliveryService
 	logger *slog.Logger
 }
 
-func NewDeliveryHandler(ds deliveryService, logger *slog.Logger) *DeliveryHandler {
+func NewDeliveryHandler(ds DeliveryService, logger *slog.Logger) *DeliveryHandler {
 	return &DeliveryHandler{ds: ds, logger: logger}
 }
 

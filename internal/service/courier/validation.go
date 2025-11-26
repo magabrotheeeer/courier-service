@@ -1,8 +1,8 @@
 package courierservice
 
 import (
-	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/errs"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/models"
@@ -77,14 +77,19 @@ func validateTransport(transport models.TransportType) bool {
 
 func validateNumber(phone string) error {
 	const field = "phone"
+
+	phone = strings.TrimSpace(phone)
+
 	if len(phone) != 12 {
 		return errs.Invalid(field, ErrPhoneLength)
 	}
 	if phone[0] != '+' {
 		return errs.Invalid(field, ErrPhoneFirstSymbol)
 	}
-	if _, err := strconv.Atoi(phone[1:]); err != nil {
-		return errs.Invalid(field, ErrPhoneDigitsOnly)
+	for _, r := range phone[1:] {
+		if !unicode.IsDigit(r) {
+			return errs.Invalid(field, ErrPhoneDigitsOnly)
+		}
 	}
 	return nil
 }

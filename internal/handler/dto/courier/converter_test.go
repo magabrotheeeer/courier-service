@@ -3,6 +3,9 @@ package dtocourier
 import (
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/models"
 )
 
@@ -17,18 +20,11 @@ func TestToDomainCreate(t *testing.T) {
 	}
 	got := ToDomainCreate(in)
 
-	if got.Name != in.Name {
-		t.Fatalf("Name: got=%q want=%q", got.Name, in.Name)
-	}
-	if got.Phone != in.Phone {
-		t.Fatalf("Phone: got=%q want=%q", got.Phone, in.Phone)
-	}
-	if got.Status != models.CourierStatus(in.Status) {
-		t.Fatalf("Status: got=%q want=%q", got.Status, models.CourierStatus(in.Status))
-	}
-	if got.Transport != models.TransportType(in.Transport) {
-		t.Fatalf("Transport: got=%q want=%q", got.Transport, models.TransportType(in.Transport))
-	}
+	require.NotNil(t, got)
+	assert.Equal(t, in.Name, got.Name)
+	assert.Equal(t, in.Phone, got.Phone)
+	assert.Equal(t, models.CourierStatus(in.Status), got.Status)
+	assert.Equal(t, models.TransportType(in.Transport), got.Transport)
 }
 
 func TestToCourierUpdate_NilStatusAndTransport(t *testing.T) {
@@ -37,41 +33,33 @@ func TestToCourierUpdate_NilStatusAndTransport(t *testing.T) {
 	name := "John"
 	phone := "+79990000000"
 	in := CourierUpdate{
-		ID:     42,
-		Name:   &name,
-		Phone:  &phone,
-		Status: nil,
+		ID:        42,
+		Name:      &name,
+		Phone:     &phone,
+		Status:    nil,
 		Transport: nil,
 	}
 
 	got := ToCourierUpdate(in)
 
-	if got.ID != in.ID {
-		t.Fatalf("ID: got=%d want=%d", got.ID, in.ID)
-	}
-	if got.Name == nil || *got.Name != name {
-		t.Fatalf("Name: got=%v want=%q", got.Name, name)
-	}
-	if got.Phone == nil || *got.Phone != phone {
-		t.Fatalf("Phone: got=%v want=%q", got.Phone, phone)
-	}
-	if got.Status != nil {
-		t.Fatalf("Status: expected nil, got=%v", got.Status)
-	}
-	if got.Transport != nil {
-		t.Fatalf("Transport: expected nil, got=%v", got.Transport)
-	}
+	require.NotNil(t, got)
+	assert.Equal(t, in.ID, got.ID)
+	require.NotNil(t, got.Name)
+	require.NotNil(t, got.Phone)
+	assert.Equal(t, name, *got.Name)
+	assert.Equal(t, phone, *got.Phone)
+	assert.Nil(t, got.Status)
+	assert.Nil(t, got.Transport)
 }
 
 func TestToCourierUpdate_AllFields(t *testing.T) {
 	t.Parallel()
 
-	var (
-		name      = "Alice"
-		phone     = "+79991112233"
-		statusStr = "busy"
-		trStr     = "scooter"
-	)
+	name := "Alice"
+	phone := "+79991112233"
+	statusStr := "busy"
+	trStr := "scooter"
+
 	in := CourierUpdate{
 		ID:        7,
 		Name:      &name,
@@ -82,21 +70,17 @@ func TestToCourierUpdate_AllFields(t *testing.T) {
 
 	got := ToCourierUpdate(in)
 
-	if got.ID != 7 {
-		t.Fatalf("ID: got=%d want=7", got.ID)
-	}
-	if got.Name == nil || *got.Name != name {
-		t.Fatalf("Name: got=%v want=%q", got.Name, name)
-	}
-	if got.Phone == nil || *got.Phone != phone {
-		t.Fatalf("Phone: got=%v want=%q", got.Phone, phone)
-	}
-	if got.Status == nil || *got.Status != models.CourierStatus(statusStr) {
-		t.Fatalf("Status: got=%v want=%q", got.Status, models.CourierStatus(statusStr))
-	}
-	if got.Transport == nil || *got.Transport != models.TransportType(trStr) {
-		t.Fatalf("Transport: got=%v want=%q", got.Transport, models.TransportType(trStr))
-	}
+	require.NotNil(t, got)
+	assert.Equal(t, 7, got.ID)
+	require.NotNil(t, got.Name)
+	require.NotNil(t, got.Phone)
+	require.NotNil(t, got.Status)
+	require.NotNil(t, got.Transport)
+
+	assert.Equal(t, name, *got.Name)
+	assert.Equal(t, phone, *got.Phone)
+	assert.Equal(t, models.CourierStatus(statusStr), *got.Status)
+	assert.Equal(t, models.TransportType(trStr), *got.Transport)
 }
 
 func TestToCourierResponse(t *testing.T) {
@@ -107,22 +91,15 @@ func TestToCourierResponse(t *testing.T) {
 		Name:      "Bob",
 		Phone:     "+79995553322",
 		Status:    models.StatusPaused,
-		Transport: models.TransportOnFoot, 
+		Transport: models.TransportOnFoot,
 	}
 	got := ToCourierResponse(m)
 
-	if got.ID != m.ID {
-		t.Fatalf("ID: got=%d want=%d", got.ID, m.ID)
-	}
-	if got.Name != m.Name {
-		t.Fatalf("Name: got=%q want=%q", got.Name, m.Name)
-	}
-	if got.Phone != m.Phone {
-		t.Fatalf("Phone: got=%q want=%q", got.Phone, m.Phone)
-	}
-	if got.Status != string(m.Status) {
-		t.Fatalf("Status: got=%q want=%q", got.Status, string(m.Status))
-	}
+	require.NotNil(t, got)
+	assert.Equal(t, m.ID, got.ID)
+	assert.Equal(t, m.Name, got.Name)
+	assert.Equal(t, m.Phone, got.Phone)
+	assert.Equal(t, string(m.Status), got.Status)
 }
 
 func TestToCourierResponseList(t *testing.T) {
@@ -136,16 +113,9 @@ func TestToCourierResponseList(t *testing.T) {
 	}
 	got := ToCourierResponseList(m)
 
-	if got.ID != m.ID {
-		t.Fatalf("ID: got=%d want=%d", got.ID, m.ID)
-	}
-	if got.Name != m.Name {
-		t.Fatalf("Name: got=%q want=%q", got.Name, m.Name)
-	}
-	if got.Status != string(m.Status) {
-		t.Fatalf("Status: got=%q want=%q", got.Status, string(m.Status))
-	}
-	if got.Transport != string(m.Transport) {
-		t.Fatalf("Transport: got=%q want=%q", got.Transport, string(m.Transport))
-	}
+	require.NotNil(t, got)
+	assert.Equal(t, m.ID, got.ID)
+	assert.Equal(t, m.Name, got.Name)
+	assert.Equal(t, string(m.Status), got.Status)
+	assert.Equal(t, string(m.Transport), got.Transport)
 }

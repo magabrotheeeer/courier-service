@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/logger"
 )
 
@@ -21,7 +23,7 @@ func TestParseLevel_Table(t *testing.T) {
 		{"warn", "WARN"},
 		{"warning", "WARN"},
 		{"error", "ERROR"},
-		{"unknown", "INFO"}, 
+		{"unknown", "INFO"},
 		{"", "INFO"},
 	}
 
@@ -29,12 +31,12 @@ func TestParseLevel_Table(t *testing.T) {
 		tc := tc
 		t.Run(tc.in, func(t *testing.T) {
 			t.Parallel()
-			lvl := logger.ParseLevel(tc.in)
+
 			var buf bytes.Buffer
 			log := logger.New(tc.in, &buf)
 
 			switch strings.ToUpper(tc.in) {
-			case "DEBUG", "DEBuG":
+			case "DEBUG":
 				log.Debug("probe")
 			case "INFO", "":
 				log.Info("probe")
@@ -46,11 +48,8 @@ func TestParseLevel_Table(t *testing.T) {
 				log.Info("probe")
 			}
 
-			got := buf.String()
-			if !strings.Contains(got, "level="+tc.want) {
-				t.Fatalf("ParseLevel(%q) -> %v; log line=%q, want level=%s",
-					tc.in, lvl, got, tc.want)
-			}
+			out := buf.String()
+			assert.Containsf(t, out, "level="+tc.want, "line=%q", out)
 		})
 	}
 }
@@ -64,15 +63,9 @@ func TestNew_WritesToProvidedWriter(t *testing.T) {
 	log.Debug("hello", "k", 1)
 
 	out := buf.String()
-	if !strings.Contains(out, "level=DEBUG") {
-		t.Fatalf("expected DEBUG level in output, got: %q", out)
-	}
-	if !strings.Contains(out, "msg=hello") {
-		t.Fatalf("expected message in output, got: %q", out)
-	}
-	if !strings.Contains(out, "k=1") {
-		t.Fatalf("expected field k=1 in output, got: %q", out)
-	}
+	assert.Contains(t, out, "level=DEBUG")
+	assert.Contains(t, out, "msg=hello")
+	assert.Contains(t, out, "k=1")
 }
 
 func TestNew_RespectsLevel_Filtering(t *testing.T) {
@@ -87,19 +80,18 @@ func TestNew_RespectsLevel_Filtering(t *testing.T) {
 	log.Error("only-this-should-pass")
 
 	out := buf.String()
-	if strings.Contains(out, "debug-should-be-filtered") ||
-		strings.Contains(out, "info-should-be-filtered") ||
-		strings.Contains(out, "warn-should-be-filtered") {
-		t.Fatalf("messages below ERROR leaked into output: %q", out)
-	}
-	if !strings.Contains(out, "only-this-should-pass") || !strings.Contains(out, "level=ERROR") {
-		t.Fatalf("expected ERROR message in output, got: %q", out)
-	}
+	assert.NotContains(t, out, "debug-should-be-filtered")
+	assert.NotContains(t, out, "info-should-be-filtered")
+	assert.NotContains(t, out, "warn-should-be-filtered")
+	assert.Contains(t, out, "only-this-should-pass")
+	assert.Contains(t, out, "level=ERROR")
 }
 
 func TestNew_NilWriter_DoesNotPanic(t *testing.T) {
 	t.Parallel()
 
 	log := logger.New("info", nil)
-	log.Info("probe")
+	assert.NotPanics(t, func() {
+		log.Info("probe")
+	})
 }

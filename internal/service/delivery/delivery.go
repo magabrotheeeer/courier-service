@@ -11,7 +11,7 @@ import (
 
 type DeliveryService struct {
 	dr  DeliveryRepository
-	cr  courierservice.CourierRepository
+	cr  CourierRepository
 	txm Tx
 }
 

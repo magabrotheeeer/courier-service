@@ -5,6 +5,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestHealthCheck_NoContent(t *testing.T) {
@@ -15,12 +18,8 @@ func TestHealthCheck_NoContent(t *testing.T) {
 
 	healthCheck(w, req)
 
-	if w.Code != http.StatusNoContent {
-		t.Fatalf("status code: got=%d want=%d", w.Code, http.StatusNoContent)
-	}
-	if body := w.Body.Len(); body != 0 {
-		t.Fatalf("expected empty body, got %q", w.Body.String())
-	}
+	assert.Equal(t, http.StatusNoContent, w.Code)
+	assert.Equal(t, 0, w.Body.Len(), "expected empty body")
 }
 
 func TestPing_OK(t *testing.T) {
@@ -31,18 +30,10 @@ func TestPing_OK(t *testing.T) {
 
 	ping(w, req)
 
-	if w.Code != http.StatusOK {
-		t.Fatalf("status code: got=%d want=%d", w.Code, http.StatusOK)
-	}
-	if ct := w.Header().Get("Content-Type"); ct != "application/json" {
-		t.Fatalf("content-type: got=%q want=%q", ct, "application/json")
-	}
+	assert.Equal(t, http.StatusOK, w.Code)
+	assert.Equal(t, "application/json", w.Header().Get("Content-Type"))
 
 	var resp map[string]any
-	if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
-		t.Fatalf("invalid json: %v", err)
-	}
-	if resp["message"] != "pong" {
-		t.Fatalf(`message: got=%v want="pong"`, resp["message"])
-	}
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &resp))
+	assert.Equal(t, "pong", resp["message"])
 }

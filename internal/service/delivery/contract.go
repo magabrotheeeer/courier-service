@@ -16,3 +16,9 @@ type DeliveryRepository interface {
 type Tx interface {
 	Do(ctx context.Context, fn func(ctx context.Context) error) error
 }
+
+type CourierRepository interface {
+	GetCourier(ctx context.Context, id int64) (*models.Courier, error)
+	UpdateCourier(ctx context.Context, model *models.CourierUpdate) error
+	FindAvailableCourierWithMinCompleted(ctx context.Context) (int, error)
+}

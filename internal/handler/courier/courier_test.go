@@ -11,6 +11,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/golang/mock/gomock"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"log/slog"
 	"os"
@@ -30,6 +32,15 @@ func setChiURLParam(r *http.Request, key, val string) *http.Request {
 	return r.WithContext(context.WithValue(r.Context(), chi.RouteCtxKey, rctx))
 }
 
+func decode[T any](t *testing.T, b []byte) T {
+	t.Helper()
+	var out T
+	require.NoError(t, json.Unmarshal(b, &out))
+	return out
+}
+
+func strPtr(s string) *string { return &s }
+
 func TestCourierHandler_GetCourier_OK(t *testing.T) {
 	t.Parallel()
 
@@ -40,7 +51,13 @@ func TestCourierHandler_GetCourier_OK(t *testing.T) {
 	h := NewCourierHandler(mockSvc, newLogger())
 
 	id := int64(123)
-	model := &models.Courier{ID: int(id), Name: "Ann", Phone: "+7999", Status: models.StatusAvailable, Transport: models.TransportScooter}
+	model := &models.Courier{
+		ID:        int(id),
+		Name:      "Ann",
+		Phone:     "+7999",
+		Status:    models.StatusAvailable,
+		Transport: models.TransportScooter,
+	}
 	mockSvc.EXPECT().GetCourier(gomock.Any(), id).Return(model, nil)
 
 	req := httptest.NewRequest(http.MethodGet, "/courier/123", nil)
@@ -49,17 +66,11 @@ func TestCourierHandler_GetCourier_OK(t *testing.T) {
 
 	h.GetCourier(w, req)
 
-	if w.Code != http.StatusOK {
-		t.Fatalf("want %d, got %d", http.StatusOK, w.Code)
-	}
-	var got dtocourier.CourierResponseList
-	if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
-		t.Fatalf("decode: %v", err)
-	}
+	require.Equal(t, http.StatusOK, w.Code)
+
+	got := decode[dtocourier.CourierResponseList](t, w.Body.Bytes())
 	want := *dtocourier.ToCourierResponseList(*model)
-	if got != want {
-		t.Fatalf("mismatch: got=%v want=%v", got, want)
-	}
+	assert.Equal(t, want, got)
 }
 
 func TestCourierHandler_GetCourier_NotFound(t *testing.T) {
@@ -78,9 +89,24 @@ func TestCourierHandler_GetCourier_NotFound(t *testing.T) {
 	w := httptest.NewRecorder()
 
 	h.GetCourier(w, req)
-	if w.Code != http.StatusNotFound {
-		t.Fatalf("want %d, got %d", http.StatusNotFound, w.Code)
-	}
+	assert.Equal(t, http.StatusNotFound, w.Code)
+}
+
+func TestCourierHandler_GetCourier_BadID(t *testing.T) {
+	t.Parallel()
+
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	mockSvc := NewMockCourierService(ctrl)
+	h := NewCourierHandler(mockSvc, newLogger())
+
+	req := httptest.NewRequest(http.MethodGet, "/courier/abc", nil)
+	req = setChiURLParam(req, "id", "abc")
+	w := httptest.NewRecorder()
+
+	h.GetCourier(w, req)
+	assert.Equal(t, http.StatusBadRequest, w.Code)
 }
 
 func TestCourierHandler_CreateCourier_OK(t *testing.T) {
@@ -95,7 +121,8 @@ func TestCourierHandler_CreateCourier_OK(t *testing.T) {
 	body := dtocourier.CourierCreate{
 		Name: "Bob", Phone: "+7", Status: "available", Transport: "scooter",
 	}
-	b, _ := json.Marshal(body)
+	b, err := json.Marshal(body)
+	require.NoError(t, err)
 
 	mockSvc.
 		EXPECT().
@@ -107,14 +134,9 @@ func TestCourierHandler_CreateCourier_OK(t *testing.T) {
 
 	h.CreateCourier(w, req)
 
-	if w.Code != http.StatusCreated {
-		t.Fatalf("want %d, got %d", http.StatusCreated, w.Code)
-	}
-	var resp map[string]any
-	_ = json.Unmarshal(w.Body.Bytes(), &resp)
-	if resp["id"] != float64(42) { // json numbers are float64
-		t.Fatalf("want id=42, got %v", resp["id"])
-	}
+	require.Equal(t, http.StatusCreated, w.Code)
+	resp := decode[map[string]any](t, w.Body.Bytes())
+	assert.Equal(t, float64(42), resp["id"])
 }
 
 func TestCourierHandler_CreateCourier_Conflict(t *testing.T) {
@@ -127,7 +149,8 @@ func TestCourierHandler_CreateCourier_Conflict(t *testing.T) {
 	h := NewCourierHandler(mockSvc, newLogger())
 
 	body := dtocourier.CourierCreate{Name: "Bob", Phone: "+7", Status: "available", Transport: "scooter"}
-	b, _ := json.Marshal(body)
+	b, err := json.Marshal(body)
+	require.NoError(t, err)
 
 	mockSvc.
 		EXPECT().
@@ -138,9 +161,7 @@ func TestCourierHandler_CreateCourier_Conflict(t *testing.T) {
 	w := httptest.NewRecorder()
 
 	h.CreateCourier(w, req)
-	if w.Code != http.StatusConflict {
-		t.Fatalf("want %d, got %d", http.StatusConflict, w.Code)
-	}
+	assert.Equal(t, http.StatusConflict, w.Code)
 }
 
 func TestCourierHandler_CreateCourier_BadJSON(t *testing.T) {
@@ -156,9 +177,7 @@ func TestCourierHandler_CreateCourier_BadJSON(t *testing.T) {
 	w := httptest.NewRecorder()
 
 	h.CreateCourier(w, req)
-	if w.Code != http.StatusBadRequest {
-		t.Fatalf("want %d, got %d", http.StatusBadRequest, w.Code)
-	}
+	assert.Equal(t, http.StatusBadRequest, w.Code)
 }
 
 func TestCourierHandler_UpdateCourier_OK(t *testing.T) {
@@ -174,7 +193,8 @@ func TestCourierHandler_UpdateCourier_OK(t *testing.T) {
 		ID: 7, Name: strPtr("Alice"), Phone: strPtr("+7999"),
 		Status: strPtr("busy"), Transport: strPtr("car"),
 	}
-	b, _ := json.Marshal(body)
+	b, err := json.Marshal(body)
+	require.NoError(t, err)
 
 	mockSvc.
 		EXPECT().
@@ -185,9 +205,7 @@ func TestCourierHandler_UpdateCourier_OK(t *testing.T) {
 	w := httptest.NewRecorder()
 
 	h.UpdateCourier(w, req)
-	if w.Code != http.StatusOK {
-		t.Fatalf("want %d, got %d", http.StatusOK, w.Code)
-	}
+	assert.Equal(t, http.StatusOK, w.Code)
 }
 
 func TestCourierHandler_UpdateCourier_NotFound(t *testing.T) {
@@ -200,7 +218,8 @@ func TestCourierHandler_UpdateCourier_NotFound(t *testing.T) {
 	h := NewCourierHandler(mockSvc, newLogger())
 
 	body := dtocourier.CourierUpdate{ID: 999}
-	b, _ := json.Marshal(body)
+	b, err := json.Marshal(body)
+	require.NoError(t, err)
 
 	mockSvc.
 		EXPECT().
@@ -211,9 +230,7 @@ func TestCourierHandler_UpdateCourier_NotFound(t *testing.T) {
 	w := httptest.NewRecorder()
 
 	h.UpdateCourier(w, req)
-	if w.Code != http.StatusNotFound {
-		t.Fatalf("want %d, got %d", http.StatusNotFound, w.Code)
-	}
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 
 func TestCourierHandler_ListCouriers_OK(t *testing.T) {
@@ -235,9 +252,8 @@ func TestCourierHandler_ListCouriers_OK(t *testing.T) {
 	w := httptest.NewRecorder()
 
 	h.ListCouriers(w, req)
-	if w.Code != http.StatusOK {
-		t.Fatalf("want %d, got %d", http.StatusOK, w.Code)
-	}
+	assert.Equal(t, http.StatusOK, w.Code)
+
 }
 
 func TestCourierHandler_ListCouriers_InternalError(t *testing.T) {
@@ -255,9 +271,5 @@ func TestCourierHandler_ListCouriers_InternalError(t *testing.T) {
 	w := httptest.NewRecorder()
 
 	h.ListCouriers(w, req)
-	if w.Code != http.StatusInternalServerError {
-		t.Fatalf("want %d, got %d", http.StatusInternalServerError, w.Code)
-	}
+	assert.Equal(t, http.StatusInternalServerError, w.Code)
 }
-
-func strPtr(s string) *string { return &s }

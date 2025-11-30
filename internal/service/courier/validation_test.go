@@ -2,7 +2,9 @@ package courierservice
 
 import (
 	"testing"
-	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/models"
 )
@@ -11,8 +13,8 @@ func Test_validateID(t *testing.T) {
 	t.Parallel()
 
 	cases := []struct {
-		name string
-		id   int64
+		name    string
+		id      int64
 		wantErr bool
 	}{
 		{"zero", 0, true},
@@ -20,12 +22,13 @@ func Test_validateID(t *testing.T) {
 		{"ok", 123, false},
 	}
 	for _, tc := range cases {
-		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			err := validateID(tc.id)
-			if (err != nil) != tc.wantErr {
-				t.Fatalf("validateID err=%v, wantErr=%v", err, tc.wantErr)
+			if tc.wantErr {
+				require.Error(t, err)
+			} else {
+				require.NoError(t, err)
 			}
 		})
 	}
@@ -35,8 +38,8 @@ func Test_validateNumber(t *testing.T) {
 	t.Parallel()
 
 	cases := []struct {
-		name string
-		phone string
+		name    string
+		phone   string
 		wantErr bool
 	}{
 		{"ok", "+79991234567", false},
@@ -46,12 +49,13 @@ func Test_validateNumber(t *testing.T) {
 		{"len_not_12", "+7999123456", true},
 	}
 	for _, tc := range cases {
-		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			err := validateNumber(tc.phone)
-			if (err != nil) != tc.wantErr {
-				t.Fatalf("validateNumber(%q) err=%v, wantErr=%v", tc.phone, err, tc.wantErr)
+			if tc.wantErr {
+				require.Error(t, err)
+			} else {
+				require.NoError(t, err)
 			}
 		})
 	}
@@ -62,17 +66,12 @@ func Test_validateStatus(t *testing.T) {
 
 	ok := []models.CourierStatus{models.StatusAvailable, models.StatusBusy, models.StatusPaused}
 	for _, st := range ok {
-		st := st
 		t.Run(string(st), func(t *testing.T) {
 			t.Parallel()
-			if !validateStatus(st) {
-				t.Fatalf("expected status %q to be valid", st)
-			}
+			assert.True(t, validateStatus(st), "expected status %q to be valid", st)
 		})
 	}
-	if validateStatus(models.CourierStatus("weird")) {
-		t.Fatalf("unexpected valid for weird status")
-	}
+	assert.False(t, validateStatus(models.CourierStatus("weird")), "unexpected valid for weird status")
 }
 
 func Test_validateTransport(t *testing.T) {
@@ -80,51 +79,56 @@ func Test_validateTransport(t *testing.T) {
 
 	ok := []models.TransportType{models.TransportOnFoot, models.TransportCar, models.TransportScooter}
 	for _, tr := range ok {
-		tr := tr
 		t.Run(string(tr), func(t *testing.T) {
 			t.Parallel()
-			if !validateTransport(tr) {
-				t.Fatalf("expected transport %q to be valid", tr)
-			}
+			assert.True(t, validateTransport(tr), "expected transport %q to be valid", tr)
 		})
 	}
-	if validateTransport(models.TransportType("plane")) {
-		t.Fatalf("unexpected valid for weird transport")
-	}
+	assert.False(t, validateTransport(models.TransportType("plane")), "unexpected valid for weird transport")
 }
 
 func Test_validateCourier(t *testing.T) {
 	t.Parallel()
 
-	now := time.Now() // просто чтобы показать, что импорт time есть; не обязателен
-
 	cases := []struct {
-		name string
-		in   models.Courier
+		name    string
+		in      models.Courier
 		wantErr bool
 	}{
 		{
-			"ok",
-			models.Courier{
-				Name:   "John",
-				Phone:  "+79991234567",
-				Status: models.StatusAvailable,
+			name: "ok",
+			in: models.Courier{
+				Name:      "John",
+				Phone:     "+79991234567",
+				Status:    models.StatusAvailable,
 				Transport: models.TransportCar,
 			},
-			false,
+			wantErr: false,
 		},
-		{"empty_name", models.Courier{Name: "   ", Phone: "+79991234567", Status: models.StatusAvailable}, true},
-		{"bad_phone", models.Courier{Name: "John", Phone: "123", Status: models.StatusAvailable}, true},
-		{"bad_status", models.Courier{Name: "John", Phone: "+79991234567", Status: "nope"}, true},
+		{
+			name:    "empty_name",
+			in:      models.Courier{Name: "   ", Phone: "+79991234567", Status: models.StatusAvailable},
+			wantErr: true,
+		},
+		{
+			name:    "bad_phone",
+			in:      models.Courier{Name: "John", Phone: "123", Status: models.StatusAvailable},
+			wantErr: true,
+		},
+		{
+			name:    "bad_status",
+			in:      models.Courier{Name: "John", Phone: "+79991234567", Status: "nope"},
+			wantErr: true,
+		},
 	}
-	_ = now // silence linter if unused
 	for _, tc := range cases {
-		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			err := validateCourier(&tc.in)
-			if (err != nil) != tc.wantErr {
-				t.Fatalf("validateCourier err=%v, wantErr=%v", err, tc.wantErr)
+			if tc.wantErr {
+				require.Error(t, err)
+			} else {
+				require.NoError(t, err)
 			}
 		})
 	}
@@ -139,8 +143,8 @@ func Test_validateCourierUpdate(t *testing.T) {
 	tr := models.TransportScooter
 
 	cases := []struct {
-		name string
-		in   models.CourierUpdate
+		name    string
+		in      models.CourierUpdate
 		wantErr bool
 	}{
 		{"bad_id_zero", models.CourierUpdate{ID: 0}, true},
@@ -156,12 +160,13 @@ func Test_validateCourierUpdate(t *testing.T) {
 	}
 
 	for _, tc := range cases {
-		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			err := validateCourierUpdate(&tc.in)
-			if (err != nil) != tc.wantErr {
-				t.Fatalf("validateCourierUpdate err=%v, wantErr=%v", err, tc.wantErr)
+			if tc.wantErr {
+				require.Error(t, err)
+			} else {
+				require.NoError(t, err)
 			}
 		})
 	}

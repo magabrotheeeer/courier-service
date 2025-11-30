@@ -5,6 +5,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestWriteData_JSONAndStatus(t *testing.T) {
@@ -20,19 +23,12 @@ func TestWriteData_JSONAndStatus(t *testing.T) {
 
 	WriteData(w, http.StatusCreated, in)
 
-	if w.Code != http.StatusCreated {
-		t.Fatalf("status: got=%d want=%d", w.Code, http.StatusCreated)
-	}
-	if ct := w.Header().Get("Content-Type"); ct != "application/json" {
-		t.Fatalf("content-type: got=%q want %q", ct, "application/json")
-	}
+	assert.Equal(t, http.StatusCreated, w.Code)
+	assert.Equal(t, "application/json", w.Header().Get("Content-Type"))
+
 	var out payload
-	if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil {
-		t.Fatalf("invalid json: %v; body=%q", err, w.Body.String())
-	}
-	if out != in {
-		t.Fatalf("body: got=%+v want=%+v", out, in)
-	}
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &out), "body=%q", w.Body.String())
+	assert.Equal(t, in, out)
 }
 
 func TestWriteText_JSONMapAndStatus(t *testing.T) {
@@ -41,23 +37,13 @@ func TestWriteText_JSONMapAndStatus(t *testing.T) {
 	w := httptest.NewRecorder()
 	WriteText(w, http.StatusOK, "message", "pong")
 
-	if w.Code != http.StatusOK {
-		t.Fatalf("status: got=%d want=%d", w.Code, http.StatusOK)
-	}
-	if ct := w.Header().Get("Content-Type"); ct != "application/json" {
-		t.Fatalf("content-type: got=%q want %q", ct, "application/json")
-	}
+	assert.Equal(t, http.StatusOK, w.Code)
+	assert.Equal(t, "application/json", w.Header().Get("Content-Type"))
+
 	var out map[string]any
-	if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil {
-		t.Fatalf("invalid json: %v; body=%q", err, w.Body.String())
-	}
-	val, ok := out["message"]
-	if !ok {
-		t.Fatalf(`key "message" missing: body=%v`, out)
-	}
-	if val != "pong" {
-		t.Fatalf(`value: got=%v want="pong"`, val)
-	}
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &out), "body=%q", w.Body.String())
+	require.Contains(t, out, "message")
+	assert.Equal(t, "pong", out["message"])
 }
 
 func TestWriteText_ArbitraryValue(t *testing.T) {
@@ -66,14 +52,9 @@ func TestWriteText_ArbitraryValue(t *testing.T) {
 	w := httptest.NewRecorder()
 	WriteText(w, http.StatusAccepted, "ok", true)
 
-	if w.Code != http.StatusAccepted {
-		t.Fatalf("status: got=%d want=%d", w.Code, http.StatusAccepted)
-	}
+	assert.Equal(t, http.StatusAccepted, w.Code)
+
 	var out map[string]any
-	if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil {
-		t.Fatalf("invalid json: %v; body=%q", err, w.Body.String())
-	}
-	if out["ok"] != true {
-		t.Fatalf("body: got=%v want=true", out["ok"])
-	}
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &out), "body=%q", w.Body.String())
+	assert.Equal(t, true, out["ok"])
 }

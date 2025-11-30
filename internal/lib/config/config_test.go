@@ -4,6 +4,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func setBaseDBEnv(t *testing.T) {
@@ -23,38 +26,23 @@ func TestMustLoad_Success(t *testing.T) {
 	setBaseDBEnv(t)
 
 	cfg, err := MustLoad()
-	if err != nil {
-		t.Fatalf("MustLoad() unexpected error: %v", err)
-	}
+	require.NoError(t, err, "MustLoad() unexpected error")
 
-	if cfg.Port != 9090 {
-		t.Fatalf("Port = %d, want 9090", cfg.Port)
-	}
-	if cfg.LogLevel != "info" {
-		t.Fatalf("LogLevel = %q, want %q", cfg.LogLevel, "info")
-	}
-	if cfg.DB.Host != "localhost" ||
-		cfg.DB.Port != 5432 ||
-		cfg.DB.User != "user" ||
-		cfg.DB.Password != "pass" ||
-		cfg.DB.Name != "db" ||
-		cfg.DB.SSLMode != "disable" {
-		t.Fatalf("DB config mismatch: %+v", cfg.DB)
-	}
+	assert.Equal(t, 9090, cfg.Port)
+	assert.Equal(t, "info", cfg.LogLevel)
 
-	if cfg.DB.Pool.MaxConns != 10 {
-		t.Fatalf("Pool.MaxConns = %d, want 10", cfg.DB.Pool.MaxConns)
-	}
-	if cfg.DB.Pool.MinConns != 1 {
-		t.Fatalf("Pool.MinConns = %d, want 1", cfg.DB.Pool.MinConns)
-	}
-	if cfg.DB.Pool.MaxConnLifetime != time.Hour {
-		t.Fatalf("Pool.MaxConnLifetime = %v, want 1h", cfg.DB.Pool.MaxConnLifetime)
-	}
+	assert.Equal(t, "localhost", cfg.DB.Host)
+	assert.Equal(t, 5432, cfg.DB.Port)
+	assert.Equal(t, "user", cfg.DB.User)
+	assert.Equal(t, "pass", cfg.DB.Password)
+	assert.Equal(t, "db", cfg.DB.Name)
+	assert.Equal(t, "disable", cfg.DB.SSLMode)
 
-	if cfg.SchedulerInterval != 10*time.Second {
-		t.Fatalf("SchedulerInterval = %v, want 10s", cfg.SchedulerInterval)
-	}
+	assert.Equal(t, int32(10), cfg.DB.Pool.MaxConns)
+	assert.Equal(t, int32(1), cfg.DB.Pool.MinConns)
+	assert.Equal(t, time.Hour, cfg.DB.Pool.MaxConnLifetime)
+
+	assert.Equal(t, 10*time.Second, cfg.SchedulerInterval)
 }
 
 func TestMustLoad_ValidationError_PortOutOfRange(t *testing.T) {
@@ -63,12 +51,8 @@ func TestMustLoad_ValidationError_PortOutOfRange(t *testing.T) {
 	setBaseDBEnv(t)
 
 	_, err := MustLoad()
-	if err == nil {
-		t.Fatal("MustLoad() expected validation error, got nil")
-	}
-	if !strings.Contains(err.Error(), "validate env") {
-		t.Fatalf("error = %v, want contains %q", err, "validate env")
-	}
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "validate env")
 }
 
 func TestMustLoad_ValidationError_SSLMode(t *testing.T) {
@@ -78,12 +62,8 @@ func TestMustLoad_ValidationError_SSLMode(t *testing.T) {
 	t.Setenv("POSTGRES_SSLMODE", "bogus")
 
 	_, err := MustLoad()
-	if err == nil {
-		t.Fatal("MustLoad() expected validation error for SSLMode, got nil")
-	}
-	if !strings.Contains(err.Error(), "validate env") {
-		t.Fatalf("error = %v, want contains %q", err, "validate env")
-	}
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "validate env")
 }
 
 func TestMustLoad_MissingRequired(t *testing.T) {
@@ -91,17 +71,14 @@ func TestMustLoad_MissingRequired(t *testing.T) {
 	t.Setenv("LOG_LEVEL", "debug")
 	t.Setenv("POSTGRES_HOST", "localhost")
 	t.Setenv("POSTGRES_PORT", "5432")
+	// нет USER
 	t.Setenv("POSTGRES_PASSWORD", "pass")
 	t.Setenv("POSTGRES_DB", "db")
 	t.Setenv("POSTGRES_SSLMODE", "disable")
 
 	_, err := MustLoad()
-	if err == nil {
-		t.Fatal("MustLoad() expected error for required var, got nil")
-	}
-	if !strings.Contains(err.Error(), "read env") {
-		t.Fatalf("error = %v, want contains %q", err, "read env")
-	}
+	require.Error(t, err)
+	assert.True(t, strings.Contains(err.Error(), "read env"))
 }
 
 func TestDSN(t *testing.T) {
@@ -117,8 +94,5 @@ func TestDSN(t *testing.T) {
 	}
 
 	got := cfg.DSN()
-	want := "postgres://u:p@h:5433/namedb?sslmode=disable"
-	if got != want {
-		t.Fatalf("DSN() = %q, want %q", got, want)
-	}
+	assert.Equal(t, "postgres://u:p@h:5433/namedb?sslmode=disable", got)
 }

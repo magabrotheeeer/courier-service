@@ -9,6 +9,9 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 type mockDeliveryService struct {
@@ -34,11 +37,9 @@ func TestScheduler_run_OK(t *testing.T) {
 	mds := &mockDeliveryService{retN: 5, retErr: nil}
 	s := NewScheduler(mds, discardLogger(), 10*time.Second)
 
-	s.run(context.Background()) 
+	s.run(context.Background())
 
-	if got := mds.calls.Load(); got != 1 {
-		t.Fatalf("ChangeStatusCourier calls = %d, want 1", got)
-	}
+	assert.Equal(t, int64(1), mds.calls.Load(), "ChangeStatusCourier must be called once")
 }
 
 func TestScheduler_run_Error(t *testing.T) {
@@ -49,9 +50,7 @@ func TestScheduler_run_Error(t *testing.T) {
 
 	s.run(context.Background())
 
-	if got := mds.calls.Load(); got != 1 {
-		t.Fatalf("ChangeStatusCourier calls = %d, want 1", got)
-	}
+	assert.Equal(t, int64(1), mds.calls.Load(), "ChangeStatusCourier must be called once even on error")
 }
 
 func TestScheduler_Start_ImmediateAndTicks(t *testing.T) {
@@ -78,9 +77,7 @@ func TestScheduler_Start_ImmediateAndTicks(t *testing.T) {
 	wg.Wait()
 
 	got := mds.calls.Load()
-	if got < 2 {
-		t.Fatalf("ChangeStatusCourier calls = %d, want >= 2 (immediate + at least one tick)", got)
-	}
+	assert.GreaterOrEqual(t, got, int64(2), "immediate + at least one tick expected")
 }
 
 func TestScheduler_Start_StopsOnContextDone(t *testing.T) {
@@ -103,6 +100,6 @@ func TestScheduler_Start_StopsOnContextDone(t *testing.T) {
 	select {
 	case <-done:
 	case <-time.After(200 * time.Millisecond):
-		t.Fatal("scheduler did not stop after context cancel")
+		require.FailNow(t, "scheduler did not stop after context cancel")
 	}
 }

@@ -37,3 +37,23 @@ go run ./cmd/service-courier/main.go
 # или переопределить порт флагом (имеет приоритет над .env)
 go run ./cmd/service-courier/main.go --port 1111
 ```
+
+## Запуск тестов
+
+1) Только юнит-тесы:
+
+```bash
+go test ./... -v
+```
+
+2) Только интеграционные:
+
+```bash
+go test -tags=integration ./internal/integration -v
+```
+
+3) И юнит, и интеграционные:
+
+```bash
+go test -tags=integration ./... -v
+```

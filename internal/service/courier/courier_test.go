@@ -6,14 +6,21 @@ import (
 	"testing"
 
 	"github.com/golang/mock/gomock"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/models"
 )
 
 type fakeTx struct{}
 
-func (fakeTx) Do(ctx context.Context, fn func(ctx context.Context) error) error {
-	return fn(ctx)
+func (fakeTx) Do(ctx context.Context, fn func(ctx context.Context) error) error { return fn(ctx) }
+
+func newCtrl(t *testing.T) *gomock.Controller {
+	t.Helper()
+	ctrl := gomock.NewController(t)
+	t.Cleanup(ctrl.Finish)
+	return ctrl
 }
 
 func TestService_GetCourier(t *testing.T) {
@@ -21,23 +28,19 @@ func TestService_GetCourier(t *testing.T) {
 
 	t.Run("invalid id -> error, repo not called", func(t *testing.T) {
 		t.Parallel()
-		ctrl := gomock.NewController(t)
-		defer ctrl.Finish()
 
+		ctrl := newCtrl(t)
 		mockRepo := NewMockCourierRepository(ctrl)
 		svc := NewCourierService(mockRepo, fakeTx{})
 
 		_, err := svc.GetCourier(context.Background(), 0)
-		if err == nil {
-			t.Fatalf("expected error for id=0")
-		}
+		require.Error(t, err)
 	})
 
 	t.Run("ok -> returns model from repo", func(t *testing.T) {
 		t.Parallel()
-		ctrl := gomock.NewController(t)
-		defer ctrl.Finish()
 
+		ctrl := newCtrl(t)
 		mockRepo := NewMockCourierRepository(ctrl)
 		svc := NewCourierService(mockRepo, fakeTx{})
 
@@ -45,36 +48,26 @@ func TestService_GetCourier(t *testing.T) {
 		mockRepo.EXPECT().GetCourier(gomock.Any(), int64(10)).Return(want, nil)
 
 		got, err := svc.GetCourier(context.Background(), 10)
-		if err != nil {
-			t.Fatalf("unexpected err: %v", err)
-		}
-		if got == nil || got.ID != 10 || got.Name != "John" {
-			t.Fatalf("unexpected result: %#v", got)
-		}
+		require.NoError(t, err)
+		require.NotNil(t, got)
+		assert.Equal(t, 10, got.ID)
+		assert.Equal(t, "John", got.Name)
 	})
 }
 
 func TestService_ListCouriers(t *testing.T) {
 	t.Parallel()
 
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-
+	ctrl := newCtrl(t)
 	mockRepo := NewMockCourierRepository(ctrl)
 	svc := NewCourierService(mockRepo, fakeTx{})
 
-	mockRepo.EXPECT().ListCouriers(gomock.Any()).Return(
-		[]*models.Courier{{ID: 1}, {ID: 2}},
-		nil,
-	)
+	mockRepo.EXPECT().ListCouriers(gomock.Any()).
+		Return([]*models.Courier{{ID: 1}, {ID: 2}}, nil)
 
 	res, err := svc.ListCouriers(context.Background())
-	if err != nil {
-		t.Fatalf("unexpected err: %v", err)
-	}
-	if len(res) != 2 {
-		t.Fatalf("want 2, got %d", len(res))
-	}
+	require.NoError(t, err)
+	require.Len(t, res, 2)
 }
 
 func TestService_CreateCourier(t *testing.T) {
@@ -82,9 +75,8 @@ func TestService_CreateCourier(t *testing.T) {
 
 	t.Run("invalid model -> error, repo not called", func(t *testing.T) {
 		t.Parallel()
-		ctrl := gomock.NewController(t)
-		defer ctrl.Finish()
 
+		ctrl := newCtrl(t)
 		mockRepo := NewMockCourierRepository(ctrl)
 		svc := NewCourierService(mockRepo, fakeTx{})
 
@@ -95,16 +87,13 @@ func TestService_CreateCourier(t *testing.T) {
 			Transport: models.TransportCar,
 		}
 		_, err := svc.CreateCourier(context.Background(), in)
-		if err == nil {
-			t.Fatalf("expected validation error")
-		}
+		require.Error(t, err)
 	})
 
 	t.Run("ok -> repo.CreateCourier called, returns id", func(t *testing.T) {
 		t.Parallel()
-		ctrl := gomock.NewController(t)
-		defer ctrl.Finish()
 
+		ctrl := newCtrl(t)
 		mockRepo := NewMockCourierRepository(ctrl)
 		svc := NewCourierService(mockRepo, fakeTx{})
 
@@ -117,19 +106,14 @@ func TestService_CreateCourier(t *testing.T) {
 		mockRepo.EXPECT().CreateCourier(gomock.Any(), in).Return(42, nil)
 
 		id, err := svc.CreateCourier(context.Background(), in)
-		if err != nil {
-			t.Fatalf("unexpected err: %v", err)
-		}
-		if id != 42 {
-			t.Fatalf("want id=42, got %d", id)
-		}
+		require.NoError(t, err)
+		assert.Equal(t, 42, id)
 	})
 
 	t.Run("repo error bubbles up", func(t *testing.T) {
 		t.Parallel()
-		ctrl := gomock.NewController(t)
-		defer ctrl.Finish()
 
+		ctrl := newCtrl(t)
 		mockRepo := NewMockCourierRepository(ctrl)
 		svc := NewCourierService(mockRepo, fakeTx{})
 
@@ -142,9 +126,7 @@ func TestService_CreateCourier(t *testing.T) {
 		mockRepo.EXPECT().CreateCourier(gomock.Any(), in).Return(0, errors.New("db"))
 
 		_, err := svc.CreateCourier(context.Background(), in)
-		if err == nil {
-			t.Fatalf("expected error from repo")
-		}
+		require.Error(t, err)
 	})
 }
 
@@ -153,37 +135,29 @@ func TestService_UpdateCourier(t *testing.T) {
 
 	t.Run("invalid update -> error, repo not called", func(t *testing.T) {
 		t.Parallel()
-		ctrl := gomock.NewController(t)
-		defer ctrl.Finish()
 
+		ctrl := newCtrl(t)
 		mockRepo := NewMockCourierRepository(ctrl)
 		svc := NewCourierService(mockRepo, fakeTx{})
 
 		in := &models.CourierUpdate{ID: 0}
 		err := svc.UpdateCourier(context.Background(), in)
-		if err == nil {
-			t.Fatalf("expected validation error")
-		}
+		require.Error(t, err)
 	})
 
 	t.Run("ok -> repo.UpdateCourier called", func(t *testing.T) {
 		t.Parallel()
-		ctrl := gomock.NewController(t)
-		defer ctrl.Finish()
 
+		ctrl := newCtrl(t)
 		mockRepo := NewMockCourierRepository(ctrl)
 		svc := NewCourierService(mockRepo, fakeTx{})
 
 		name := "New Name"
-		in := &models.CourierUpdate{
-			ID:   10,
-			Name: &name,
-		}
+		in := &models.CourierUpdate{ID: 10, Name: &name}
+
 		mockRepo.EXPECT().UpdateCourier(gomock.Any(), in).Return(nil)
 
 		err := svc.UpdateCourier(context.Background(), in)
-		if err != nil {
-			t.Fatalf("unexpected err: %v", err)
-		}
+		require.NoError(t, err)
 	})
 }

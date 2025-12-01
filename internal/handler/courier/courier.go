@@ -2,24 +2,22 @@ package courierhandler
 
 import (
 	"encoding/json"
-	"errors"
 	"log/slog"
 	"net/http"
 	"strconv"
 
 	dtocourier "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/dto/courier"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/response"
-	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/errs"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/sl"
 	"github.com/go-chi/chi/v5"
 )
 
 type CourierHandler struct {
-	sc     CourierService
+	sc     courierService
 	logger *slog.Logger
 }
 
-func NewCourierHandler(sc CourierService, logger *slog.Logger) *CourierHandler {
+func NewCourierHandler(sc courierService, logger *slog.Logger) *CourierHandler {
 	return &CourierHandler{sc: sc, logger: logger}
 }
 
@@ -33,17 +31,8 @@ func (ch *CourierHandler) GetCourier(w http.ResponseWriter, r *http.Request) {
 
 	res, err := ch.sc.GetCourier(r.Context(), id)
 	if err != nil {
-		switch {
-		case errors.Is(err, errs.ErrInvalid):
-			ch.logger.Warn("get courier: invalid input", sl.Err(err), slog.Int64("id", id))
-			w.WriteHeader(http.StatusBadRequest)
-		case errors.Is(err, errs.ErrNotFound):
-			ch.logger.Warn("get courier: not found", slog.Int64("id", id))
-			w.WriteHeader(http.StatusNotFound)
-		default:
-			ch.logger.Warn("get courier", sl.Err(err), slog.Int64("id", id))
-			w.WriteHeader(http.StatusInternalServerError)
-		}
+		ch.logger.Warn("get courier", sl.Err(err), slog.Int64("id", id))
+		w.WriteHeader(response.MapStatus(err))
 		return
 	}
 
@@ -78,17 +67,8 @@ func (ch *CourierHandler) CreateCourier(w http.ResponseWriter, r *http.Request) 
 
 	id, err := ch.sc.CreateCourier(r.Context(), dtocourier.ToDomainCreate(req))
 	if err != nil {
-		switch {
-		case errors.Is(err, errs.ErrInvalid):
-			ch.logger.Warn("create courier: invalid input", sl.Err(err))
-			w.WriteHeader(http.StatusBadRequest)
-		case errors.Is(err, errs.ErrConflict):
-			ch.logger.Warn("create courier: conflict", sl.Err(err))
-			w.WriteHeader(http.StatusConflict)
-		default:
-			ch.logger.Warn("create courier", sl.Err(err))
-			w.WriteHeader(http.StatusInternalServerError)
-		}
+		ch.logger.Warn("create courier", sl.Err(err))
+		w.WriteHeader(response.MapStatus(err))
 		return
 	}
 
@@ -105,20 +85,8 @@ func (ch *CourierHandler) UpdateCourier(w http.ResponseWriter, r *http.Request) 
 	}
 
 	if err := ch.sc.UpdateCourier(r.Context(), dtocourier.ToCourierUpdate(req)); err != nil {
-		switch {
-		case errors.Is(err, errs.ErrInvalid):
-			ch.logger.Warn("update courier: invalid input", sl.Err(err))
-			w.WriteHeader(http.StatusBadRequest)
-		case errors.Is(err, errs.ErrNotFound):
-			ch.logger.Warn("update courier: not found")
-			w.WriteHeader(http.StatusNotFound)
-		case errors.Is(err, errs.ErrConflict):
-			ch.logger.Warn("update courier: conflict", sl.Err(err))
-			w.WriteHeader(http.StatusConflict)
-		default:
-			ch.logger.Warn("update courier", sl.Err(err))
-			w.WriteHeader(http.StatusInternalServerError)
-		}
+		ch.logger.Warn("update courier", sl.Err(err))
+		w.WriteHeader(response.MapStatus(err))
 		return
 	}
 

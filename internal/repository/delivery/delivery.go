@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/errs"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/models"
@@ -83,16 +84,21 @@ func (dr *DeliveryRepository) FindDeliveryByOrderID(ctx context.Context, orderID
 
 }
 func (dr *DeliveryRepository) ChangeStatusCourier(ctx context.Context) (int64, error) {
-	const q = `
-        UPDATE couriers AS c
-        SET    status = 'available',
-               updated_at = NOW()
-        FROM   delivery AS d
-        WHERE  d.courier_id = c.id
-          AND  d.deadline   < NOW()
-          AND  c.status     = 'busy';
-    `
-	tag, err := dr.txm.Exec(ctx, q)
+	now := time.Now().UTC()
+	q := dr.sb.
+		Update("couriers AS c").
+		Set("status", models.StatusAvailable).
+		Set("updated_at", now).
+		Suffix(
+			"FROM delivery AS d WHERE d.courier_id = c.id AND d.deadline < ? AND c.status = ?",
+			now, models.StatusBusy,
+		)
+	sql, args, err := q.ToSql()
+	if err != nil {
+		return 0, err
+	}
+
+	tag, err := dr.txm.Exec(ctx, sql, args...)
 	if err != nil {
 		return 0, err
 	}

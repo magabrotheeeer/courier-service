@@ -7,11 +7,11 @@ import (
 )
 
 type CourierService struct {
-	cr  CourierRepository
-	txm Tx
+	cr  courierRepository
+	txm tx
 }
 
-func NewCourierService(cr CourierRepository, txm Tx) *CourierService {
+func NewCourierService(cr courierRepository, txm tx) *CourierService {
 	return &CourierService{
 		cr:  cr,
 		txm: txm,

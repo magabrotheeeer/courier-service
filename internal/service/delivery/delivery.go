@@ -6,16 +6,15 @@ import (
 
 	dtf "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/deliverytimefactory"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/models"
-	courierservice "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/service/courier"
 )
 
 type DeliveryService struct {
-	dr  DeliveryRepository
-	cr  CourierRepository
-	txm Tx
+	dr  deliveryRepository
+	cr  courierRepository
+	txm tx
 }
 
-func NewDeliveryService(dr DeliveryRepository, cr courierservice.CourierRepository, txm Tx) *DeliveryService {
+func NewDeliveryService(dr deliveryRepository, cr courierRepository, txm tx) *DeliveryService {
 	return &DeliveryService{
 		dr:  dr,
 		cr:  cr,

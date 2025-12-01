@@ -6,7 +6,7 @@ import (
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/models"
 )
 
-type CourierRepository interface {
+type courierRepository interface {
 	GetCourier(ctx context.Context, id int64) (*models.Courier, error)
 	ListCouriers(ctx context.Context) ([]*models.Courier, error)
 	CreateCourier(ctx context.Context, model *models.Courier) (int, error)
@@ -14,6 +14,6 @@ type CourierRepository interface {
 	FindAvailableCourierWithMinCompleted(ctx context.Context) (int, error)
 }
 
-type Tx interface {
+type tx interface {
 	Do(ctx context.Context, fn func(ctx context.Context) error) error
 }

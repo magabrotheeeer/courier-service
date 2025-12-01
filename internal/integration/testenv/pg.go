@@ -7,6 +7,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -37,7 +38,6 @@ func StartPostgres(t *testing.T) *PG {
 		ExposedPorts: []string{"5432/tcp"},
 		WaitingFor: wait.ForAll(
 			wait.ForLog("database system is ready to accept connections"),
-			wait.ForListeningPort("5432/tcp"),
 		).WithDeadline(60 * time.Second),
 	}
 	c, err := tc.GenericContainer(ctx, tc.GenericContainerRequest{ContainerRequest: req, Started: true})
@@ -82,9 +82,10 @@ func StartPostgres(t *testing.T) *PG {
 			t.Fatalf("db not ready for connections in time")
 		}
 		time.Sleep(300 * time.Millisecond)
-	}	
+	}
 
-	migrationsDir := filepath.Clean("../../migrations")
+	root := findRepoRoot(t)
+	migrationsDir := filepath.Join(root, "migrations")
 	if err := goose.UpContext(ctx, sqlDB, migrationsDir); err != nil {
 		cancel()
 		_ = c.Terminate(context.Background())
@@ -118,4 +119,20 @@ func (pg *PG) Close(t *testing.T) {
 	pg.Pool.Close()
 	pg.cancel()
 	_ = pg.c.Terminate(context.Background())
+}
+
+func findRepoRoot(t *testing.T) string {
+	t.Helper()
+	dir, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 10 {
+		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
+			return dir
+		}
+		dir = filepath.Dir(dir)
+	}
+	t.Fatal("repo root (go.mod) not found")
+	return ""
 }

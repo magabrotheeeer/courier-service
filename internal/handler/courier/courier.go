@@ -17,7 +17,7 @@ type CourierHandler struct {
 	logger *slog.Logger
 }
 
-func NewCourierHandler(sc courierService, logger *slog.Logger) *CourierHandler {
+func New(sc courierService, logger *slog.Logger) *CourierHandler {
 	return &CourierHandler{sc: sc, logger: logger}
 }
 

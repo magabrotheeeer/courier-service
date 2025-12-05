@@ -10,15 +10,16 @@ import (
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler"
 	courierhandler "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/courier"
 	deliveryhandler "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/delivery"
-	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/config"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/config"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/logger"
-	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/server"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/repository/postgres"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/server"
 	courierrepository "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/repository/courier"
 	deliveryrepository "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/repository/delivery"
-	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/postgres"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/scheduler"
 	courierservice "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/service/courier"
 	deliveryservice "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/service/delivery"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/service/delivery/factory"
 	tx "github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/txmanager"
 	"github.com/spf13/pflag"
 )
@@ -52,14 +53,15 @@ func main() {
 	}
 
 	txm := tx.New(pool)
-	cr := courierrepository.NewCourierRepository(txm)
-	dr := deliveryrepository.NewDeliveryRepository(txm)
+	cr := courierrepository.New(txm)
+	dr := deliveryrepository.New(txm)
 
-	cs := courierservice.NewCourierService(cr, txm)
-	ds := deliveryservice.NewDeliveryService(dr, cr, txm)
+	cs := courierservice.New(cr, txm)
+	fac := factory.New()
+	ds := deliveryservice.New(dr, cr, txm, fac)
 
-	ch := courierhandler.NewCourierHandler(cs, log)
-	dh := deliveryhandler.NewDeliveryHandler(ds, log)
+	ch := courierhandler.New(cs, log)
+	dh := deliveryhandler.New(ds, log)
 
 	router := handler.RegisterRoutes(ch, dh)
 	srv := server.New(strconv.Itoa(cfg.Port), router, log)

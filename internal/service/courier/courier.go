@@ -11,7 +11,7 @@ type CourierService struct {
 	txm tx
 }
 
-func NewCourierService(cr courierRepository, txm tx) *CourierService {
+func New(cr courierRepository, txm tx) *CourierService {
 	return &CourierService{
 		cr:  cr,
 		txm: txm,

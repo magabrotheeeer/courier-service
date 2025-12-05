@@ -1,4 +1,4 @@
-package dtf
+package factory
 
 import (
 	"fmt"
@@ -25,7 +25,7 @@ func (car) Deadline(now time.Time) time.Time { return now.Add(5 * time.Minute) }
 
 type DeliveryTimeFactory struct{}
 
-func NewDeliveryTimeFactory() *DeliveryTimeFactory { return &DeliveryTimeFactory{} }
+func New() *DeliveryTimeFactory { return &DeliveryTimeFactory{} }
 
 func (DeliveryTimeFactory) For(t models.TransportType) (DeliveryTime, error) {
 	switch t {

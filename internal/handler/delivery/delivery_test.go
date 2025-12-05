@@ -39,7 +39,7 @@ func TestDeliveryHandler_Assign_OK(t *testing.T) {
 	defer ctrl.Finish()
 
 	mockSvc := NewMockDeliveryService(ctrl)
-	h := NewDeliveryHandler(mockSvc, newLogger())
+	h := New(mockSvc, newLogger())
 
 	reqBody := dtodelivery.DeliveryRequst{OrderID: "ord-1"}
 	b, err := json.Marshal(reqBody)
@@ -74,7 +74,7 @@ func TestDeliveryHandler_Assign_Conflict(t *testing.T) {
 	defer ctrl.Finish()
 
 	mockSvc := NewMockDeliveryService(ctrl)
-	h := NewDeliveryHandler(mockSvc, newLogger())
+	h := New(mockSvc, newLogger())
 
 	reqBody := dtodelivery.DeliveryRequst{OrderID: "ord-1"}
 	b, err := json.Marshal(reqBody)
@@ -96,7 +96,7 @@ func TestDeliveryHandler_Assign_InternalError(t *testing.T) {
 	defer ctrl.Finish()
 
 	mockSvc := NewMockDeliveryService(ctrl)
-	h := NewDeliveryHandler(mockSvc, newLogger())
+	h := New(mockSvc, newLogger())
 
 	reqBody := dtodelivery.DeliveryRequst{OrderID: "ord-err"}
 	b, err := json.Marshal(reqBody)
@@ -118,7 +118,7 @@ func TestDeliveryHandler_Assign_BadJSON(t *testing.T) {
 	defer ctrl.Finish()
 
 	mockSvc := NewMockDeliveryService(ctrl)
-	h := NewDeliveryHandler(mockSvc, newLogger())
+	h := New(mockSvc, newLogger())
 
 	req := httptest.NewRequest(http.MethodPost, "/delivery/assign", bytes.NewBufferString("{bad"))
 	w := httptest.NewRecorder()
@@ -134,7 +134,7 @@ func TestDeliveryHandler_Unassign_OK(t *testing.T) {
 	defer ctrl.Finish()
 
 	mockSvc := NewMockDeliveryService(ctrl)
-	h := NewDeliveryHandler(mockSvc, newLogger())
+	h := New(mockSvc, newLogger())
 
 	reqBody := dtodelivery.DeliveryRequst{OrderID: "ord-2"}
 	b, err := json.Marshal(reqBody)
@@ -162,7 +162,7 @@ func TestDeliveryHandler_Unassign_NotFound(t *testing.T) {
 	defer ctrl.Finish()
 
 	mockSvc := NewMockDeliveryService(ctrl)
-	h := NewDeliveryHandler(mockSvc, newLogger())
+	h := New(mockSvc, newLogger())
 
 	reqBody := dtodelivery.DeliveryRequst{OrderID: "ord-404"}
 	b, err := json.Marshal(reqBody)
@@ -184,7 +184,7 @@ func TestDeliveryHandler_Unassign_InternalError(t *testing.T) {
 	defer ctrl.Finish()
 
 	mockSvc := NewMockDeliveryService(ctrl)
-	h := NewDeliveryHandler(mockSvc, newLogger())
+	h := New(mockSvc, newLogger())
 
 	reqBody := dtodelivery.DeliveryRequst{OrderID: "ord-x"}
 	b, err := json.Marshal(reqBody)

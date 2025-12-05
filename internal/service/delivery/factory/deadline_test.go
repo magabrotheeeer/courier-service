@@ -1,4 +1,4 @@
-package dtf
+package factory
 
 import (
 	"testing"
@@ -13,7 +13,7 @@ import (
 func TestDeliveryTimeFactory_For_KnownTypes(t *testing.T) {
 	t.Parallel()
 
-	f := NewDeliveryTimeFactory()
+	f := New()
 	now := time.Date(2025, 1, 2, 15, 0, 0, 0, time.UTC)
 
 	tests := []struct {
@@ -43,7 +43,7 @@ func TestDeliveryTimeFactory_For_KnownTypes(t *testing.T) {
 func TestDeliveryTimeFactory_For_UnknownType(t *testing.T) {
 	t.Parallel()
 
-	f := NewDeliveryTimeFactory()
+	f := New()
 	const unknown models.TransportType = "teleport"
 
 	algo, err := f.For(unknown)
@@ -54,7 +54,7 @@ func TestDeliveryTimeFactory_For_UnknownType(t *testing.T) {
 func TestDeliveryTime_IsPureFunction(t *testing.T) {
 	t.Parallel()
 
-	f := NewDeliveryTimeFactory()
+	f := New()
 	algo, err := f.For(models.TransportScooter)
 	require.NoError(t, err)
 

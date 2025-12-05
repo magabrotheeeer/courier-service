@@ -16,6 +16,7 @@ import (
 	deliveryrepo "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/repository/delivery"
 	couriersvc "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/service/courier"
 	deliverysvc "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/service/delivery"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/service/delivery/factory"
 	tx "github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/txmanager"
 )
 
@@ -30,14 +31,15 @@ func Wire(pg *PG) (*App, error) {
 
 	txm := tx.New(pool)
 
-	cr := courierrepo.NewCourierRepository(txm)
-	dr := deliveryrepo.NewDeliveryRepository(txm)
+	cr := courierrepo.New(txm)
+	dr := deliveryrepo.New(txm)
 
-	cs := couriersvc.NewCourierService(cr, txm)
-	ds := deliverysvc.NewDeliveryService(dr, cr, txm)
+	cs := couriersvc.New(cr, txm)
+	fac := factory.New()
+	ds := deliverysvc.New(dr, cr, txm, fac)
 
-	ch := courierhandler.NewCourierHandler(cs, logger)
-	dh := deliveryhandler.NewDeliveryHandler(ds, logger)
+	ch := courierhandler.New(cs, logger)
+	dh := deliveryhandler.New(ds, logger)
 
 	r := handler.RegisterRoutes(ch, dh)
 

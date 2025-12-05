@@ -20,7 +20,7 @@ type CourierRepository struct {
 	sb  sq.StatementBuilderType
 }
 
-func NewCourierRepository(txm *tx.Manager) *CourierRepository {
+func New(txm *tx.Manager) *CourierRepository {
 	return &CourierRepository{
 		txm: txm,
 		sb:  sq.StatementBuilder.PlaceholderFormat(sq.Dollar),

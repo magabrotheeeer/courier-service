@@ -18,7 +18,7 @@ type DeliveryRepository struct {
 	sb  sq.StatementBuilderType
 }
 
-func NewDeliveryRepository(txm *tx.Manager) *DeliveryRepository {
+func New(txm *tx.Manager) *DeliveryRepository {
 	return &DeliveryRepository{
 		txm: txm,
 		sb:  sq.StatementBuilder.PlaceholderFormat(sq.Dollar),
@@ -83,16 +83,54 @@ func (dr *DeliveryRepository) FindDeliveryByOrderID(ctx context.Context, orderID
 	}
 
 }
-func (dr *DeliveryRepository) ChangeStatusCourier(ctx context.Context) (int64, error) {
-	now := time.Now().UTC()
+
+func (dr *DeliveryRepository) FindExpiredBusyCouriers(ctx context.Context, now time.Time) ([]int64, error) {
+
 	q := dr.sb.
-		Update("couriers AS c").
+		Select("DISTINCT c.id").
+		From("couriers AS c").
+		Join("delivery AS d ON d.courier_id = c.id").
+		Where("d.deadline < ?", now).
+		Where("c.status = ?", models.StatusBusy)
+
+	sql, args, err := q.ToSql()
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := dr.txm.Query(ctx, sql, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	ids := make([]int64, 0)
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	err = rows.Err()
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return []int64{}, fmt.Errorf("%w", errs.ErrNotFound)
+	case err != nil:
+		return []int64{}, err
+	default:
+		return ids, nil
+	}
+}
+
+func (dr *DeliveryRepository) SetCouriersAvailableByIDs(ctx context.Context, ids []int64, now time.Time) (int64, error) {
+
+	q := dr.sb.
+		Update("couriers").
 		Set("status", models.StatusAvailable).
 		Set("updated_at", now).
-		Suffix(
-			"FROM delivery AS d WHERE d.courier_id = c.id AND d.deadline < ? AND c.status = ?",
-			now, models.StatusBusy,
-		)
+		Where("id = ANY(?)", ids)
+
 	sql, args, err := q.ToSql()
 	if err != nil {
 		return 0, err
@@ -102,5 +140,6 @@ func (dr *DeliveryRepository) ChangeStatusCourier(ctx context.Context) (int64, e
 	if err != nil {
 		return 0, err
 	}
+
 	return tag.RowsAffected(), nil
 }

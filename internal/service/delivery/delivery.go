@@ -4,21 +4,22 @@ import (
 	"context"
 	"time"
 
-	dtf "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/deliverytimefactory"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/models"
 )
 
 type DeliveryService struct {
-	dr  deliveryRepository
-	cr  courierRepository
-	txm tx
+	dr      deliveryRepository
+	cr      courierRepository
+	txm     tx
+	factory deliveryTimeFactory
 }
 
-func NewDeliveryService(dr deliveryRepository, cr courierRepository, txm tx) *DeliveryService {
+func New(dr deliveryRepository, cr courierRepository, txm tx, factory deliveryTimeFactory) *DeliveryService {
 	return &DeliveryService{
-		dr:  dr,
-		cr:  cr,
-		txm: txm,
+		dr:      dr,
+		cr:      cr,
+		txm:     txm,
+		factory: factory,
 	}
 }
 
@@ -46,7 +47,6 @@ func (ds *DeliveryService) DeliveryAssign(ctx context.Context, orderID string) (
 			return err
 		}
 
-		deliveryTime := dtf.NewDeliveryTimeFactory()
 		tr, err := deliveryTime.For(courier.Transport)
 		if err != nil {
 			return err
@@ -105,5 +105,22 @@ func (ds *DeliveryService) DeliveryUnassign(ctx context.Context, orderID string)
 }
 
 func (ds *DeliveryService) ChangeStatusCourier(ctx context.Context) (int64, error) {
-	return ds.dr.ChangeStatusCourier(ctx)
+	now := time.Now().UTC()
+	var res int64
+	err := ds.txm.Do(ctx, func(ctx context.Context) error {
+		ids, err := ds.dr.FindExpiredBusyCouriers(ctx, now)
+		if err != nil {
+			return err
+		}
+		res, err = ds.dr.SetCouriersAvailableByIDs(ctx, ids, now)
+		if err != nil {
+			return err
+		}
+		return nil
+	})
+	if err != nil {
+		return 0, err
+	}
+
+	return res, nil
 }

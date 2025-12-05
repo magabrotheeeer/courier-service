@@ -15,7 +15,7 @@ type DeliveryHandler struct {
 	logger *slog.Logger
 }
 
-func NewDeliveryHandler(ds deliveryService, logger *slog.Logger) *DeliveryHandler {
+func New(ds deliveryService, logger *slog.Logger) *DeliveryHandler {
 	return &DeliveryHandler{ds: ds, logger: logger}
 }
 

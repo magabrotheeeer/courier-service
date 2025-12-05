@@ -69,7 +69,7 @@ func TestDeliveryAssign_OK(t *testing.T) {
 		),
 	)
 
-	svc := NewDeliveryService(dr, cr, fakeTx{})
+	svc := New(dr, cr, fakeTx{})
 
 	got, err := svc.DeliveryAssign(context.Background(), orderID)
 	require.NoError(t, err)
@@ -89,7 +89,7 @@ func TestDeliveryAssign_FindCourierErr(t *testing.T) {
 
 	cr.EXPECT().FindAvailableCourierWithMinCompleted(gomock.Any()).Return(0, errors.New("no courier"))
 
-	svc := NewDeliveryService(dr, cr, fakeTx{})
+	svc := New(dr, cr, fakeTx{})
 	_, err := svc.DeliveryAssign(context.Background(), "o-1")
 	require.Error(t, err)
 }
@@ -105,7 +105,7 @@ func TestDeliveryAssign_GetCourierErr(t *testing.T) {
 	cr.EXPECT().FindAvailableCourierWithMinCompleted(gomock.Any()).Return(7, nil)
 	cr.EXPECT().GetCourier(gomock.Any(), int64(7)).Return(nil, errors.New("db"))
 
-	svc := NewDeliveryService(dr, cr, fakeTx{})
+	svc := New(dr, cr, fakeTx{})
 	_, err := svc.DeliveryAssign(context.Background(), "o-1")
 	require.Error(t, err)
 }
@@ -126,7 +126,7 @@ func TestDeliveryAssign_UpdateCourierErr(t *testing.T) {
 		cr.EXPECT().UpdateCourier(gomock.Any(), gomock.Any()).Return(errors.New("upd")),
 	)
 
-	svc := NewDeliveryService(dr, cr, fakeTx{})
+	svc := New(dr, cr, fakeTx{})
 	_, err := svc.DeliveryAssign(context.Background(), "o-1")
 	require.Error(t, err)
 }
@@ -148,7 +148,7 @@ func TestDeliveryAssign_CreateDeliveryErr(t *testing.T) {
 		dr.EXPECT().CreateDelivery(gomock.Any(), gomock.Any()).Return(0, errors.New("create")),
 	)
 
-	svc := NewDeliveryService(dr, cr, fakeTx{})
+	svc := New(dr, cr, fakeTx{})
 	_, err := svc.DeliveryAssign(context.Background(), "o-1")
 	require.Error(t, err)
 }
@@ -181,7 +181,7 @@ func TestDeliveryUnassign_OK(t *testing.T) {
 		dr.EXPECT().DeleteDelivery(gomock.Any(), orderID).Return(nil),
 	)
 
-	svc := NewDeliveryService(dr, cr, fakeTx{})
+	svc := New(dr, cr, fakeTx{})
 	got, err := svc.DeliveryUnassign(context.Background(), orderID)
 	require.NoError(t, err)
 	require.NotNil(t, got)
@@ -199,7 +199,7 @@ func TestDeliveryUnassign_FindDeliveryErr(t *testing.T) {
 
 	dr.EXPECT().FindDeliveryByOrderID(gomock.Any(), "x").Return(nil, errors.New("nf"))
 
-	svc := NewDeliveryService(dr, cr, fakeTx{})
+	svc := New(dr, cr, fakeTx{})
 	_, err := svc.DeliveryUnassign(context.Background(), "x")
 	require.Error(t, err)
 }
@@ -220,7 +220,7 @@ func TestDeliveryUnassign_UpdateCourierErr(t *testing.T) {
 		cr.EXPECT().UpdateCourier(gomock.Any(), gomock.Any()).Return(errors.New("upd")),
 	)
 
-	svc := NewDeliveryService(dr, cr, fakeTx{})
+	svc := New(dr, cr, fakeTx{})
 	_, err := svc.DeliveryUnassign(context.Background(), orderID)
 	require.Error(t, err)
 }
@@ -242,7 +242,7 @@ func TestDeliveryUnassign_DeleteErr(t *testing.T) {
 		dr.EXPECT().DeleteDelivery(gomock.Any(), orderID).Return(errors.New("del")),
 	)
 
-	svc := NewDeliveryService(dr, cr, fakeTx{})
+	svc := New(dr, cr, fakeTx{})
 	_, err := svc.DeliveryUnassign(context.Background(), orderID)
 	require.Error(t, err)
 }
@@ -257,7 +257,7 @@ func TestChangeStatusCourier_Propagates(t *testing.T) {
 
 	dr.EXPECT().ChangeStatusCourier(gomock.Any()).Return(int64(3), nil)
 
-	svc := NewDeliveryService(dr, cr, fakeTx{})
+	svc := New(dr, cr, fakeTx{})
 	n, err := svc.ChangeStatusCourier(context.Background())
 	require.NoError(t, err)
 	assert.Equal(t, int64(3), n)

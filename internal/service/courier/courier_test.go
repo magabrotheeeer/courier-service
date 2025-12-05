@@ -31,7 +31,7 @@ func TestService_GetCourier(t *testing.T) {
 
 		ctrl := newCtrl(t)
 		mockRepo := NewMockCourierRepository(ctrl)
-		svc := NewCourierService(mockRepo, fakeTx{})
+		svc := New(mockRepo, fakeTx{})
 
 		_, err := svc.GetCourier(context.Background(), 0)
 		require.Error(t, err)
@@ -42,7 +42,7 @@ func TestService_GetCourier(t *testing.T) {
 
 		ctrl := newCtrl(t)
 		mockRepo := NewMockCourierRepository(ctrl)
-		svc := NewCourierService(mockRepo, fakeTx{})
+		svc := New(mockRepo, fakeTx{})
 
 		want := &models.Courier{ID: 10, Name: "John"}
 		mockRepo.EXPECT().GetCourier(gomock.Any(), int64(10)).Return(want, nil)
@@ -60,7 +60,7 @@ func TestService_ListCouriers(t *testing.T) {
 
 	ctrl := newCtrl(t)
 	mockRepo := NewMockCourierRepository(ctrl)
-	svc := NewCourierService(mockRepo, fakeTx{})
+	svc := New(mockRepo, fakeTx{})
 
 	mockRepo.EXPECT().ListCouriers(gomock.Any()).
 		Return([]*models.Courier{{ID: 1}, {ID: 2}}, nil)
@@ -78,7 +78,7 @@ func TestService_CreateCourier(t *testing.T) {
 
 		ctrl := newCtrl(t)
 		mockRepo := NewMockCourierRepository(ctrl)
-		svc := NewCourierService(mockRepo, fakeTx{})
+		svc := New(mockRepo, fakeTx{})
 
 		in := &models.Courier{
 			Name:      "Mike",
@@ -95,7 +95,7 @@ func TestService_CreateCourier(t *testing.T) {
 
 		ctrl := newCtrl(t)
 		mockRepo := NewMockCourierRepository(ctrl)
-		svc := NewCourierService(mockRepo, fakeTx{})
+		svc := New(mockRepo, fakeTx{})
 
 		in := &models.Courier{
 			Name:      "Mike",
@@ -115,7 +115,7 @@ func TestService_CreateCourier(t *testing.T) {
 
 		ctrl := newCtrl(t)
 		mockRepo := NewMockCourierRepository(ctrl)
-		svc := NewCourierService(mockRepo, fakeTx{})
+		svc := New(mockRepo, fakeTx{})
 
 		in := &models.Courier{
 			Name:      "Mike",
@@ -138,7 +138,7 @@ func TestService_UpdateCourier(t *testing.T) {
 
 		ctrl := newCtrl(t)
 		mockRepo := NewMockCourierRepository(ctrl)
-		svc := NewCourierService(mockRepo, fakeTx{})
+		svc := New(mockRepo, fakeTx{})
 
 		in := &models.CourierUpdate{ID: 0}
 		err := svc.UpdateCourier(context.Background(), in)
@@ -150,7 +150,7 @@ func TestService_UpdateCourier(t *testing.T) {
 
 		ctrl := newCtrl(t)
 		mockRepo := NewMockCourierRepository(ctrl)
-		svc := NewCourierService(mockRepo, fakeTx{})
+		svc := New(mockRepo, fakeTx{})
 
 		name := "New Name"
 		in := &models.CourierUpdate{ID: 10, Name: &name}

@@ -2,6 +2,7 @@ package deliveryservice
 
 import (
 	"context"
+	"time"
 
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/models"
 )
@@ -10,7 +11,8 @@ type deliveryRepository interface {
 	CreateDelivery(ctx context.Context, mod *models.Delivery) (int, error)
 	DeleteDelivery(ctx context.Context, orderID string) error
 	FindDeliveryByOrderID(ctx context.Context, orderID string) (*models.Delivery, error)
-	ChangeStatusCourier(ctx context.Context) (int64, error)
+	FindExpiredBusyCouriers(ctx context.Context, now time.Time) ([]int64, error)
+	SetCouriersAvailableByIDs(ctx context.Context, ids []int64, now time.Time) (int64, error)
 }
 
 type tx interface {
@@ -21,4 +23,8 @@ type courierRepository interface {
 	GetCourier(ctx context.Context, id int64) (*models.Courier, error)
 	UpdateCourier(ctx context.Context, model *models.CourierUpdate) error
 	FindAvailableCourierWithMinCompleted(ctx context.Context) (int, error)
+}
+
+type deliveryTimeFactory interface {
+	For(t models.TransportType) (DeliveryTime, error)
 }

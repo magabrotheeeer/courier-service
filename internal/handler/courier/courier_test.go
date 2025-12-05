@@ -48,7 +48,7 @@ func TestCourierHandler_GetCourier_OK(t *testing.T) {
 	defer ctrl.Finish()
 
 	mockSvc := NewMockCourierService(ctrl)
-	h := NewCourierHandler(mockSvc, newLogger())
+	h := New(mockSvc, newLogger())
 
 	id := int64(123)
 	model := &models.Courier{
@@ -80,7 +80,7 @@ func TestCourierHandler_GetCourier_NotFound(t *testing.T) {
 	defer ctrl.Finish()
 
 	mockSvc := NewMockCourierService(ctrl)
-	h := NewCourierHandler(mockSvc, newLogger())
+	h := New(mockSvc, newLogger())
 
 	mockSvc.EXPECT().GetCourier(gomock.Any(), int64(404)).Return(nil, errs.ErrNotFound)
 
@@ -99,7 +99,7 @@ func TestCourierHandler_GetCourier_BadID(t *testing.T) {
 	defer ctrl.Finish()
 
 	mockSvc := NewMockCourierService(ctrl)
-	h := NewCourierHandler(mockSvc, newLogger())
+	h := New(mockSvc, newLogger())
 
 	req := httptest.NewRequest(http.MethodGet, "/courier/abc", nil)
 	req = setChiURLParam(req, "id", "abc")
@@ -116,7 +116,7 @@ func TestCourierHandler_CreateCourier_OK(t *testing.T) {
 	defer ctrl.Finish()
 
 	mockSvc := NewMockCourierService(ctrl)
-	h := NewCourierHandler(mockSvc, newLogger())
+	h := New(mockSvc, newLogger())
 
 	body := dtocourier.CourierCreate{
 		Name: "Bob", Phone: "+7", Status: "available", Transport: "scooter",
@@ -146,7 +146,7 @@ func TestCourierHandler_CreateCourier_Conflict(t *testing.T) {
 	defer ctrl.Finish()
 
 	mockSvc := NewMockCourierService(ctrl)
-	h := NewCourierHandler(mockSvc, newLogger())
+	h := New(mockSvc, newLogger())
 
 	body := dtocourier.CourierCreate{Name: "Bob", Phone: "+7", Status: "available", Transport: "scooter"}
 	b, err := json.Marshal(body)
@@ -171,7 +171,7 @@ func TestCourierHandler_CreateCourier_BadJSON(t *testing.T) {
 	defer ctrl.Finish()
 
 	mockSvc := NewMockCourierService(ctrl)
-	h := NewCourierHandler(mockSvc, newLogger())
+	h := New(mockSvc, newLogger())
 
 	req := httptest.NewRequest(http.MethodPost, "/courier", bytes.NewBufferString("{bad-json"))
 	w := httptest.NewRecorder()
@@ -187,7 +187,7 @@ func TestCourierHandler_UpdateCourier_OK(t *testing.T) {
 	defer ctrl.Finish()
 
 	mockSvc := NewMockCourierService(ctrl)
-	h := NewCourierHandler(mockSvc, newLogger())
+	h := New(mockSvc, newLogger())
 
 	body := dtocourier.CourierUpdate{
 		ID: 7, Name: strPtr("Alice"), Phone: strPtr("+7999"),
@@ -215,7 +215,7 @@ func TestCourierHandler_UpdateCourier_NotFound(t *testing.T) {
 	defer ctrl.Finish()
 
 	mockSvc := NewMockCourierService(ctrl)
-	h := NewCourierHandler(mockSvc, newLogger())
+	h := New(mockSvc, newLogger())
 
 	body := dtocourier.CourierUpdate{ID: 999}
 	b, err := json.Marshal(body)
@@ -240,7 +240,7 @@ func TestCourierHandler_ListCouriers_OK(t *testing.T) {
 	defer ctrl.Finish()
 
 	mockSvc := NewMockCourierService(ctrl)
-	h := NewCourierHandler(mockSvc, newLogger())
+	h := New(mockSvc, newLogger())
 
 	items := []*models.Courier{
 		{ID: 1, Name: "A", Status: models.StatusAvailable, Transport: models.TransportOnFoot},
@@ -263,7 +263,7 @@ func TestCourierHandler_ListCouriers_InternalError(t *testing.T) {
 	defer ctrl.Finish()
 
 	mockSvc := NewMockCourierService(ctrl)
-	h := NewCourierHandler(mockSvc, newLogger())
+	h := New(mockSvc, newLogger())
 
 	mockSvc.EXPECT().ListCouriers(gomock.Any()).Return(nil, errors.New("boom"))
 

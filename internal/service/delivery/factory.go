@@ -1,15 +1,10 @@
-package factory
+package deliveryservice
 
 import (
-	"fmt"
 	"time"
 
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/models"
 )
-
-type DeliveryTime interface {
-	Deadline(now time.Time) time.Time
-}
 
 type onFoot struct{}
 
@@ -25,17 +20,17 @@ func (car) Deadline(now time.Time) time.Time { return now.Add(5 * time.Minute) }
 
 type DeliveryTimeFactory struct{}
 
-func New() *DeliveryTimeFactory { return &DeliveryTimeFactory{} }
+func NewFactory() *DeliveryTimeFactory { return &DeliveryTimeFactory{} }
 
-func (DeliveryTimeFactory) For(t models.TransportType) (DeliveryTime, error) {
+func (DeliveryTimeFactory) For(t models.TransportType) DeliveryTime {
 	switch t {
 	case models.TransportOnFoot:
-		return onFoot{}, nil
+		return onFoot{}
 	case models.TransportScooter:
-		return scooter{}, nil
+		return scooter{}
 	case models.TransportCar:
-		return car{}, nil
+		return car{}
 	default:
-		return nil, fmt.Errorf("unknown transport type: %s", t)
+		return nil
 	}
 }

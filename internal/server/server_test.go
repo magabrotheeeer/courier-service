@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	srv "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/server"
+	srv "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/server"
 )
 
 func newBufferedLogger() (*slog.Logger, *bytes.Buffer) {

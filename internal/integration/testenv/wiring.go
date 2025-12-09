@@ -9,14 +9,13 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler"
 	courierhandler "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/courier"
 	deliveryhandler "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/delivery"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/routes"
 	courierrepo "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/repository/courier"
 	deliveryrepo "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/repository/delivery"
 	couriersvc "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/service/courier"
 	deliverysvc "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/service/delivery"
-	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/service/delivery/factory"
 	tx "github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/txmanager"
 )
 
@@ -35,13 +34,13 @@ func Wire(pg *PG) (*App, error) {
 	dr := deliveryrepo.New(txm)
 
 	cs := couriersvc.New(cr, txm)
-	fac := factory.New()
+	fac := deliverysvc.NewFactory()
 	ds := deliverysvc.New(dr, cr, txm, fac)
 
 	ch := courierhandler.New(cs, logger)
 	dh := deliveryhandler.New(ds, logger)
 
-	r := handler.RegisterRoutes(ch, dh)
+	r := routes.RegisterRoutes(ch, dh)
 
 	return &App{Router: r}, nil
 }

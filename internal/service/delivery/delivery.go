@@ -47,10 +47,7 @@ func (ds *DeliveryService) DeliveryAssign(ctx context.Context, orderID string) (
 			return err
 		}
 
-		tr, err := deliveryTime.For(courier.Transport)
-		if err != nil {
-			return err
-		}
+		tr := ds.factory.For(courier.Transport)
 
 		result.Deadline = tr.Deadline(time.Now().UTC())
 		result.CourierID = courier.ID

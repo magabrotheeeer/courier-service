@@ -11,14 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/models"
-	cmocks "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/service/courier"
 )
-
-type fakeTx struct{}
-
-func (fakeTx) Do(ctx context.Context, fn func(ctx context.Context) error) error {
-	return fn(ctx)
-}
 
 func newCtrl(t *testing.T) *gomock.Controller {
 	t.Helper()
@@ -27,238 +20,504 @@ func newCtrl(t *testing.T) *gomock.Controller {
 	return ctrl
 }
 
-func TestDeliveryAssign_OK(t *testing.T) {
-	t.Parallel()
+type deps struct {
+	dr      *MockdeliveryRepository
+	cr      *MockcourierRepository
+	txm     *Mocktx
+	factory *MockdeliveryTimeFactory
+	dt      *MockDeliveryTime
+}
 
+func makeDeps(t *testing.T) deps {
+	t.Helper()
 	ctrl := newCtrl(t)
 
-	dr := NewMockDeliveryRepository(ctrl)
-	cr := cmocks.NewMockCourierRepository(ctrl)
+	return deps{
+		dr:      NewMockdeliveryRepository(ctrl),
+		cr:      NewMockcourierRepository(ctrl),
+		txm:     NewMocktx(ctrl),
+		factory: NewMockdeliveryTimeFactory(ctrl),
+		dt:      NewMockDeliveryTime(ctrl),
+	}
+}
 
-	orderID := "o-1"
-	courier := &models.Courier{
-		ID:        7,
-		Name:      "John",
-		Phone:     "+79991234567",
-		Status:    models.StatusAvailable,
-		Transport: models.TransportScooter,
+func stubTxExec(d deps) {
+	d.txm.
+		EXPECT().
+		Do(gomock.Any(), gomock.Any()).
+		DoAndReturn(func(ctx context.Context, fn func(ctx context.Context) error) error {
+			return fn(ctx)
+		})
+}
+
+func stubFactory(d deps, transport models.TransportType, deadline time.Time) {
+	d.factory.
+		EXPECT().
+		For(transport).
+		Return(d.dt)
+
+	d.dt.
+		EXPECT().
+		Deadline(gomock.Any()).
+		Return(deadline)
+}
+
+func TestDeliveryService_DeliveryAssign_Table(t *testing.T) {
+	t.Parallel()
+
+	type tc struct {
+		name    string
+		setup   func(t *testing.T, d deps, ctx context.Context, orderID string)
+		check   func(t *testing.T, res *models.Delivery)
+		wantErr error
 	}
 
-	gomock.InOrder(
-		cr.EXPECT().FindAvailableCourierWithMinCompleted(gomock.Any()).Return(courier.ID, nil),
-		cr.EXPECT().GetCourier(gomock.Any(), int64(courier.ID)).Return(courier, nil),
-		cr.EXPECT().UpdateCourier(gomock.Any(), gomock.Any()).DoAndReturn(
-			func(_ context.Context, u *models.CourierUpdate) error {
-				require.Equal(t, courier.ID, u.ID, "wrong courier id")
-				require.NotNil(t, u.Status, "status must be set")
-				assert.Equal(t, models.StatusBusy, *u.Status)
-				return nil
+	cases := []tc{
+		{
+			name: "success",
+			setup: func(t *testing.T, d deps, ctx context.Context, orderID string) {
+				stubTxExec(d)
+
+				courierID := 10
+				courierID64 := int64(courierID)
+				transport := models.TransportOnFoot
+				fakeDeadline := time.Date(2030, 1, 1, 0, 0, 0, 0, time.UTC)
+
+				courier := &models.Courier{
+					ID:        courierID,
+					Status:    models.StatusAvailable,
+					Transport: transport,
+				}
+
+				d.cr.
+					EXPECT().
+					FindAvailableCourierWithMinCompleted(gomock.Any()).
+					Return(courierID, nil)
+
+				d.cr.
+					EXPECT().
+					GetCourier(gomock.Any(), courierID64).
+					Return(courier, nil)
+
+				d.cr.
+					EXPECT().
+					UpdateCourier(gomock.Any(), gomock.Any()).
+					DoAndReturn(func(ctx context.Context, upd *models.CourierUpdate) error {
+						require.NotNil(t, upd)
+						assert.Equal(t, courierID, upd.ID)
+						require.NotNil(t, upd.Status)
+						assert.Equal(t, models.StatusBusy, *upd.Status)
+						return nil
+					})
+
+				stubFactory(d, transport, fakeDeadline)
+
+				d.dr.
+					EXPECT().
+					CreateDelivery(gomock.Any(), gomock.Any()).
+					DoAndReturn(func(ctx context.Context, mod *models.Delivery) (int, error) {
+						require.NotNil(t, mod)
+						assert.Equal(t, orderID, mod.OrderID)
+						assert.Equal(t, courierID, mod.CourierID)
+						assert.Equal(t, transport, mod.Transport)
+						assert.True(t, mod.Deadline.Equal(fakeDeadline))
+						return 1, nil
+					})
 			},
-		),
-		dr.EXPECT().CreateDelivery(gomock.Any(), gomock.Any()).DoAndReturn(
-			func(_ context.Context, d *models.Delivery) (int, error) {
-				assert.Equal(t, courier.ID, d.CourierID)
-				assert.Equal(t, orderID, d.OrderID)
-				assert.Equal(t, courier.Transport, d.Transport)
-
-				now := time.Now().UTC()
-				require.WithinDuration(t, now.Add(15*time.Minute), d.Deadline, 2*time.Second)
-
-				return 123, nil
+			check: func(t *testing.T, res *models.Delivery) {
+				require.NotNil(t, res)
+				assert.Equal(t, "order-1", res.OrderID)
+				assert.Equal(t, 10, res.CourierID)
+				assert.Equal(t, models.TransportOnFoot, res.Transport)
 			},
-		),
-	)
+		},
+		{
+			name: "error_find_available_courier",
+			setup: func(t *testing.T, d deps, ctx context.Context, orderID string) {
+				stubTxExec(d)
 
-	svc := New(dr, cr, fakeTx{})
+				expected := errors.New("no available couriers")
 
-	got, err := svc.DeliveryAssign(context.Background(), orderID)
-	require.NoError(t, err)
-	require.NotNil(t, got)
-	assert.Equal(t, courier.ID, got.CourierID)
-	assert.Equal(t, orderID, got.OrderID)
-	assert.Equal(t, courier.Transport, got.Transport)
-}
+				d.cr.
+					EXPECT().
+					FindAvailableCourierWithMinCompleted(gomock.Any()).
+					Return(0, expected)
+			},
+			wantErr: errors.New("no available couriers"),
+		},
+		{
+			name: "error_get_courier",
+			setup: func(t *testing.T, d deps, ctx context.Context, orderID string) {
+				stubTxExec(d)
 
-func TestDeliveryAssign_FindCourierErr(t *testing.T) {
-	t.Parallel()
+				courierID := 11
+				courierID64 := int64(courierID)
+				expected := errors.New("courier not found")
 
-	ctrl := newCtrl(t)
+				d.cr.
+					EXPECT().
+					FindAvailableCourierWithMinCompleted(gomock.Any()).
+					Return(courierID, nil)
 
-	dr := NewMockDeliveryRepository(ctrl)
-	cr := cmocks.NewMockCourierRepository(ctrl)
+				d.cr.
+					EXPECT().
+					GetCourier(gomock.Any(), courierID64).
+					Return(nil, expected)
+			},
+			wantErr: errors.New("courier not found"),
+		},
+		{
+			name: "error_update_courier",
+			setup: func(t *testing.T, d deps, ctx context.Context, orderID string) {
+				stubTxExec(d)
 
-	cr.EXPECT().FindAvailableCourierWithMinCompleted(gomock.Any()).Return(0, errors.New("no courier"))
+				courierID := 12
+				courierID64 := int64(courierID)
+				transport := models.TransportScooter
 
-	svc := New(dr, cr, fakeTx{})
-	_, err := svc.DeliveryAssign(context.Background(), "o-1")
-	require.Error(t, err)
-}
+				courier := &models.Courier{
+					ID:        courierID,
+					Status:    models.StatusAvailable,
+					Transport: transport,
+				}
 
-func TestDeliveryAssign_GetCourierErr(t *testing.T) {
-	t.Parallel()
+				expected := errors.New("update failed")
 
-	ctrl := newCtrl(t)
+				d.cr.
+					EXPECT().
+					FindAvailableCourierWithMinCompleted(gomock.Any()).
+					Return(courierID, nil)
 
-	dr := NewMockDeliveryRepository(ctrl)
-	cr := cmocks.NewMockCourierRepository(ctrl)
+				d.cr.
+					EXPECT().
+					GetCourier(gomock.Any(), courierID64).
+					Return(courier, nil)
 
-	cr.EXPECT().FindAvailableCourierWithMinCompleted(gomock.Any()).Return(7, nil)
-	cr.EXPECT().GetCourier(gomock.Any(), int64(7)).Return(nil, errors.New("db"))
+				d.cr.
+					EXPECT().
+					UpdateCourier(gomock.Any(), gomock.Any()).
+					Return(expected)
+			},
+			wantErr: errors.New("update failed"),
+		},
+		{
+			name: "error_create_delivery",
+			setup: func(t *testing.T, d deps, ctx context.Context, orderID string) {
+				stubTxExec(d)
 
-	svc := New(dr, cr, fakeTx{})
-	_, err := svc.DeliveryAssign(context.Background(), "o-1")
-	require.Error(t, err)
-}
+				courierID := 13
+				courierID64 := int64(courierID)
+				transport := models.TransportCar
+				fakeDeadline := time.Date(2030, 2, 2, 0, 0, 0, 0, time.UTC)
 
-func TestDeliveryAssign_UpdateCourierErr(t *testing.T) {
-	t.Parallel()
+				courier := &models.Courier{
+					ID:        courierID,
+					Status:    models.StatusAvailable,
+					Transport: transport,
+				}
 
-	ctrl := newCtrl(t)
+				expected := errors.New("create failed")
 
-	dr := NewMockDeliveryRepository(ctrl)
-	cr := cmocks.NewMockCourierRepository(ctrl)
+				d.cr.
+					EXPECT().
+					FindAvailableCourierWithMinCompleted(gomock.Any()).
+					Return(courierID, nil)
 
-	courier := &models.Courier{ID: 7, Transport: models.TransportCar, Status: models.StatusAvailable}
+				d.cr.
+					EXPECT().
+					GetCourier(gomock.Any(), courierID64).
+					Return(courier, nil)
 
-	gomock.InOrder(
-		cr.EXPECT().FindAvailableCourierWithMinCompleted(gomock.Any()).Return(7, nil),
-		cr.EXPECT().GetCourier(gomock.Any(), int64(7)).Return(courier, nil),
-		cr.EXPECT().UpdateCourier(gomock.Any(), gomock.Any()).Return(errors.New("upd")),
-	)
+				d.cr.
+					EXPECT().
+					UpdateCourier(gomock.Any(), gomock.Any()).
+					Return(nil)
 
-	svc := New(dr, cr, fakeTx{})
-	_, err := svc.DeliveryAssign(context.Background(), "o-1")
-	require.Error(t, err)
-}
+				stubFactory(d, transport, fakeDeadline)
 
-func TestDeliveryAssign_CreateDeliveryErr(t *testing.T) {
-	t.Parallel()
-
-	ctrl := newCtrl(t)
-
-	dr := NewMockDeliveryRepository(ctrl)
-	cr := cmocks.NewMockCourierRepository(ctrl)
-
-	courier := &models.Courier{ID: 7, Transport: models.TransportOnFoot, Status: models.StatusAvailable}
-
-	gomock.InOrder(
-		cr.EXPECT().FindAvailableCourierWithMinCompleted(gomock.Any()).Return(7, nil),
-		cr.EXPECT().GetCourier(gomock.Any(), int64(7)).Return(courier, nil),
-		cr.EXPECT().UpdateCourier(gomock.Any(), gomock.Any()).Return(nil),
-		dr.EXPECT().CreateDelivery(gomock.Any(), gomock.Any()).Return(0, errors.New("create")),
-	)
-
-	svc := New(dr, cr, fakeTx{})
-	_, err := svc.DeliveryAssign(context.Background(), "o-1")
-	require.Error(t, err)
-}
-
-func TestDeliveryUnassign_OK(t *testing.T) {
-	t.Parallel()
-
-	ctrl := newCtrl(t)
-
-	dr := NewMockDeliveryRepository(ctrl)
-	cr := cmocks.NewMockCourierRepository(ctrl)
-
-	orderID := "ord-77"
-	stored := &models.Delivery{
-		CourierID: 42,
-		OrderID:   orderID,
-		Deadline:  time.Now().Add(-time.Hour),
+				d.dr.
+					EXPECT().
+					CreateDelivery(gomock.Any(), gomock.Any()).
+					Return(0, expected)
+			},
+			wantErr: errors.New("create failed"),
+		},
 	}
 
-	gomock.InOrder(
-		dr.EXPECT().FindDeliveryByOrderID(gomock.Any(), orderID).Return(stored, nil),
-		cr.EXPECT().UpdateCourier(gomock.Any(), gomock.Any()).DoAndReturn(
-			func(_ context.Context, u *models.CourierUpdate) error {
-				require.Equal(t, stored.CourierID, u.ID)
-				require.NotNil(t, u.Status)
-				assert.Equal(t, models.StatusAvailable, *u.Status)
-				return nil
+	for _, c := range cases {
+		c := c
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+
+			d := makeDeps(t)
+
+			ctx := context.Background()
+			orderID := "order-1"
+
+			if c.setup != nil {
+				c.setup(t, d, ctx, orderID)
+			}
+
+			svc := New(d.dr, d.cr, d.txm, d.factory)
+
+			res, err := svc.DeliveryAssign(ctx, orderID)
+
+			if c.wantErr != nil {
+				require.Error(t, err)
+				assert.Equal(t, c.wantErr.Error(), err.Error())
+				assert.Nil(t, res)
+				return
+			}
+
+			require.NoError(t, err)
+			if c.check != nil {
+				c.check(t, res)
+			}
+		})
+	}
+}
+
+func TestDeliveryService_DeliveryUnassign_Table(t *testing.T) {
+	t.Parallel()
+
+	type tc struct {
+		name    string
+		setup   func(t *testing.T, d deps, ctx context.Context, orderID string)
+		check   func(t *testing.T, res *models.Delivery)
+		wantErr error
+	}
+
+	cases := []tc{
+		{
+			name: "success",
+			setup: func(t *testing.T, d deps, ctx context.Context, orderID string) {
+				stubTxExec(d)
+
+				courierID := 100
+
+				found := &models.Delivery{
+					OrderID:   orderID,
+					CourierID: courierID,
+				}
+
+				d.dr.
+					EXPECT().
+					FindDeliveryByOrderID(gomock.Any(), orderID).
+					Return(found, nil)
+
+				d.cr.
+					EXPECT().
+					UpdateCourier(gomock.Any(), gomock.Any()).
+					DoAndReturn(func(ctx context.Context, upd *models.CourierUpdate) error {
+						require.NotNil(t, upd)
+						assert.Equal(t, courierID, upd.ID)
+						require.NotNil(t, upd.Status)
+						assert.Equal(t, models.StatusAvailable, *upd.Status)
+						return nil
+					})
+
+				d.dr.
+					EXPECT().
+					DeleteDelivery(gomock.Any(), orderID).
+					Return(nil)
 			},
-		),
-		dr.EXPECT().DeleteDelivery(gomock.Any(), orderID).Return(nil),
-	)
+			check: func(t *testing.T, res *models.Delivery) {
+				require.NotNil(t, res)
+				assert.Equal(t, "order-1", res.OrderID)
+				assert.Equal(t, 100, res.CourierID)
+			},
+		},
+		{
+			name: "error_find_delivery",
+			setup: func(t *testing.T, d deps, ctx context.Context, orderID string) {
+				stubTxExec(d)
 
-	svc := New(dr, cr, fakeTx{})
-	got, err := svc.DeliveryUnassign(context.Background(), orderID)
-	require.NoError(t, err)
-	require.NotNil(t, got)
-	assert.Equal(t, orderID, got.OrderID)
-	assert.Equal(t, stored.CourierID, got.CourierID)
+				expected := errors.New("not found")
+				d.dr.
+					EXPECT().
+					FindDeliveryByOrderID(gomock.Any(), orderID).
+					Return(nil, expected)
+			},
+			wantErr: errors.New("not found"),
+		},
+		{
+			name: "error_update_courier",
+			setup: func(t *testing.T, d deps, ctx context.Context, orderID string) {
+				stubTxExec(d)
+
+				courierID := 200
+				found := &models.Delivery{
+					OrderID:   orderID,
+					CourierID: courierID,
+				}
+
+				expected := errors.New("update failed")
+
+				d.dr.
+					EXPECT().
+					FindDeliveryByOrderID(gomock.Any(), orderID).
+					Return(found, nil)
+
+				d.cr.
+					EXPECT().
+					UpdateCourier(gomock.Any(), gomock.Any()).
+					Return(expected)
+			},
+			wantErr: errors.New("update failed"),
+		},
+		{
+			name: "error_delete_delivery",
+			setup: func(t *testing.T, d deps, ctx context.Context, orderID string) {
+				stubTxExec(d)
+
+				courierID := 300
+				found := &models.Delivery{
+					OrderID:   orderID,
+					CourierID: courierID,
+				}
+
+				expected := errors.New("delete failed")
+
+				d.dr.
+					EXPECT().
+					FindDeliveryByOrderID(gomock.Any(), orderID).
+					Return(found, nil)
+
+				d.cr.
+					EXPECT().
+					UpdateCourier(gomock.Any(), gomock.Any()).
+					Return(nil)
+
+				d.dr.
+					EXPECT().
+					DeleteDelivery(gomock.Any(), orderID).
+					Return(expected)
+			},
+			wantErr: errors.New("delete failed"),
+		},
+	}
+
+	for _, c := range cases {
+		c := c
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+
+			d := makeDeps(t)
+
+			ctx := context.Background()
+			orderID := "order-1"
+
+			c.setup(t, d, ctx, orderID)
+
+			svc := New(d.dr, d.cr, d.txm, d.factory)
+
+			res, err := svc.DeliveryUnassign(ctx, orderID)
+
+			if c.wantErr != nil {
+				require.Error(t, err)
+				assert.Equal(t, c.wantErr.Error(), err.Error())
+				assert.Nil(t, res)
+				return
+			}
+
+			require.NoError(t, err)
+			if c.check != nil {
+				c.check(t, res)
+			}
+		})
+	}
 }
 
-func TestDeliveryUnassign_FindDeliveryErr(t *testing.T) {
+func TestDeliveryService_ChangeStatusCourier_Table(t *testing.T) {
 	t.Parallel()
 
-	ctrl := newCtrl(t)
+	type tc struct {
+		name    string
+		setup   func(t *testing.T, d deps, ctx context.Context)
+		want    int64
+		wantErr error
+	}
 
-	dr := NewMockDeliveryRepository(ctrl)
-	cr := cmocks.NewMockCourierRepository(ctrl)
+	cases := []tc{
+		{
+			name: "success",
+			setup: func(t *testing.T, d deps, ctx context.Context) {
+				stubTxExec(d)
 
-	dr.EXPECT().FindDeliveryByOrderID(gomock.Any(), "x").Return(nil, errors.New("nf"))
+				ids := []int64{1, 2, 3}
 
-	svc := New(dr, cr, fakeTx{})
-	_, err := svc.DeliveryUnassign(context.Background(), "x")
-	require.Error(t, err)
+				d.dr.
+					EXPECT().
+					FindExpiredBusyCouriers(gomock.Any(), gomock.Any()).
+					Return(ids, nil)
+
+				d.dr.
+					EXPECT().
+					SetCouriersAvailableByIDs(gomock.Any(), ids, gomock.Any()).
+					Return(int64(3), nil)
+			},
+			want: 3,
+		},
+		{
+			name: "error_find_expired",
+			setup: func(t *testing.T, d deps, ctx context.Context) {
+				stubTxExec(d)
+
+				expected := errors.New("db read failed")
+
+				d.dr.
+					EXPECT().
+					FindExpiredBusyCouriers(gomock.Any(), gomock.Any()).
+					Return(nil, expected)
+			},
+			wantErr: errors.New("db read failed"),
+		},
+		{
+			name: "error_set_available",
+			setup: func(t *testing.T, d deps, ctx context.Context) {
+				stubTxExec(d)
+
+				ids := []int64{7, 8}
+				expected := errors.New("db write failed")
+
+				d.dr.
+					EXPECT().
+					FindExpiredBusyCouriers(gomock.Any(), gomock.Any()).
+					Return(ids, nil)
+
+				d.dr.
+					EXPECT().
+					SetCouriersAvailableByIDs(gomock.Any(), ids, gomock.Any()).
+					Return(int64(0), expected)
+			},
+			wantErr: errors.New("db write failed"),
+		},
+	}
+
+	for _, c := range cases {
+		c := c
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+
+			d := makeDeps(t)
+			ctx := context.Background()
+
+			c.setup(t, d, ctx)
+
+			svc := New(d.dr, d.cr, d.txm, d.factory)
+
+			res, err := svc.ChangeStatusCourier(ctx)
+
+			if c.wantErr != nil {
+				require.Error(t, err)
+				assert.Equal(t, c.wantErr.Error(), err.Error())
+				assert.Equal(t, int64(0), res)
+				return
+			}
+
+			require.NoError(t, err)
+			assert.Equal(t, c.want, res)
+		})
+	}
 }
 
-func TestDeliveryUnassign_UpdateCourierErr(t *testing.T) {
-	t.Parallel()
-
-	ctrl := newCtrl(t)
-
-	dr := NewMockDeliveryRepository(ctrl)
-	cr := cmocks.NewMockCourierRepository(ctrl)
-
-	orderID := "o-9"
-	stored := &models.Delivery{CourierID: 11, OrderID: orderID}
-
-	gomock.InOrder(
-		dr.EXPECT().FindDeliveryByOrderID(gomock.Any(), orderID).Return(stored, nil),
-		cr.EXPECT().UpdateCourier(gomock.Any(), gomock.Any()).Return(errors.New("upd")),
-	)
-
-	svc := New(dr, cr, fakeTx{})
-	_, err := svc.DeliveryUnassign(context.Background(), orderID)
-	require.Error(t, err)
-}
-
-func TestDeliveryUnassign_DeleteErr(t *testing.T) {
-	t.Parallel()
-
-	ctrl := newCtrl(t)
-
-	dr := NewMockDeliveryRepository(ctrl)
-	cr := cmocks.NewMockCourierRepository(ctrl)
-
-	orderID := "o-10"
-	stored := &models.Delivery{CourierID: 5, OrderID: orderID}
-
-	gomock.InOrder(
-		dr.EXPECT().FindDeliveryByOrderID(gomock.Any(), orderID).Return(stored, nil),
-		cr.EXPECT().UpdateCourier(gomock.Any(), gomock.Any()).Return(nil),
-		dr.EXPECT().DeleteDelivery(gomock.Any(), orderID).Return(errors.New("del")),
-	)
-
-	svc := New(dr, cr, fakeTx{})
-	_, err := svc.DeliveryUnassign(context.Background(), orderID)
-	require.Error(t, err)
-}
-
-func TestChangeStatusCourier_Propagates(t *testing.T) {
-	t.Parallel()
-
-	ctrl := newCtrl(t)
-
-	dr := NewMockDeliveryRepository(ctrl)
-	cr := cmocks.NewMockCourierRepository(ctrl)
-
-	dr.EXPECT().ChangeStatusCourier(gomock.Any()).Return(int64(3), nil)
-
-	svc := New(dr, cr, fakeTx{})
-	n, err := svc.ChangeStatusCourier(context.Background())
-	require.NoError(t, err)
-	assert.Equal(t, int64(3), n)
-}

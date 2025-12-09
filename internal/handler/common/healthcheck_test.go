@@ -1,4 +1,4 @@
-package handler
+package common
 
 import (
 	"encoding/json"
@@ -16,7 +16,7 @@ func TestHealthCheck_NoContent(t *testing.T) {
 	req := httptest.NewRequest(http.MethodHead, "/healthcheck", nil)
 	w := httptest.NewRecorder()
 
-	healthCheck(w, req)
+	HealthCheck(w, req)
 
 	assert.Equal(t, http.StatusNoContent, w.Code)
 	assert.Equal(t, 0, w.Body.Len(), "expected empty body")
@@ -28,7 +28,7 @@ func TestPing_OK(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/ping", nil)
 	w := httptest.NewRecorder()
 
-	ping(w, req)
+	Ping(w, req)
 
 	assert.Equal(t, http.StatusOK, w.Code)
 	assert.Equal(t, "application/json", w.Header().Get("Content-Type"))

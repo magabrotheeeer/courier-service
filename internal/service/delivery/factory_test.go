@@ -1,11 +1,10 @@
-package factory
+package deliveryservice
 
 import (
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/models"
 )
@@ -13,7 +12,7 @@ import (
 func TestDeliveryTimeFactory_For_KnownTypes(t *testing.T) {
 	t.Parallel()
 
-	f := New()
+	f := NewFactory()
 	now := time.Date(2025, 1, 2, 15, 0, 0, 0, time.UTC)
 
 	tests := []struct {
@@ -30,8 +29,7 @@ func TestDeliveryTimeFactory_For_KnownTypes(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			algo, err := f.For(tt.transport)
-			require.NoError(t, err)
+			algo := f.For(tt.transport)
 
 			got := algo.Deadline(now)
 			want := now.Add(tt.wantDelta)
@@ -40,23 +38,11 @@ func TestDeliveryTimeFactory_For_KnownTypes(t *testing.T) {
 	}
 }
 
-func TestDeliveryTimeFactory_For_UnknownType(t *testing.T) {
-	t.Parallel()
-
-	f := New()
-	const unknown models.TransportType = "teleport"
-
-	algo, err := f.For(unknown)
-	require.Error(t, err)
-	assert.Nil(t, algo)
-}
-
 func TestDeliveryTime_IsPureFunction(t *testing.T) {
 	t.Parallel()
 
-	f := New()
-	algo, err := f.For(models.TransportScooter)
-	require.NoError(t, err)
+	f := NewFactory()
+	algo := f.For(models.TransportScooter)
 
 	now := time.Unix(1700000000, 0)
 	a := algo.Deadline(now)

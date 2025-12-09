@@ -1,3 +1,4 @@
+//go:generate mockgen -source=contract.go -destination=contract_mock.go -package=deliveryservice
 package deliveryservice
 
 import (
@@ -26,5 +27,9 @@ type courierRepository interface {
 }
 
 type deliveryTimeFactory interface {
-	For(t models.TransportType) (DeliveryTime, error)
+	For(t models.TransportType) (DeliveryTime)
+}
+
+type DeliveryTime interface {
+	Deadline(now time.Time) time.Time
 }

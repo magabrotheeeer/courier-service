@@ -1,6 +1,7 @@
-package handler
+package routes
 
 import (
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/common"
 	courierhandler "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/courier"
 	deliveryhandler "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/delivery"
 	"github.com/go-chi/chi/v5"
@@ -10,8 +11,8 @@ func RegisterRoutes(ch *courierhandler.CourierHandler, dh *deliveryhandler.Deliv
 	r := chi.NewRouter()
 
 	//General
-	r.Get("/ping", ping)
-	r.Head("/healthcheck", healthCheck)
+	r.Get("/ping", common.Ping)
+	r.Head("/healthcheck", common.HealthCheck)
 
 	//Courier
 	r.Get("/courier/{id}", ch.GetCourier)

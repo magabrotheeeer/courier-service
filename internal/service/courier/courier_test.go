@@ -1,3 +1,4 @@
+
 package courierservice
 
 import (
@@ -12,10 +13,6 @@ import (
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/models"
 )
 
-type fakeTx struct{}
-
-func (fakeTx) Do(ctx context.Context, fn func(ctx context.Context) error) error { return fn(ctx) }
-
 func newCtrl(t *testing.T) *gomock.Controller {
 	t.Helper()
 	ctrl := gomock.NewController(t)
@@ -23,141 +20,391 @@ func newCtrl(t *testing.T) *gomock.Controller {
 	return ctrl
 }
 
-func TestService_GetCourier(t *testing.T) {
-	t.Parallel()
-
-	t.Run("invalid id -> error, repo not called", func(t *testing.T) {
-		t.Parallel()
-
-		ctrl := newCtrl(t)
-		mockRepo := NewMockCourierRepository(ctrl)
-		svc := New(mockRepo, fakeTx{})
-
-		_, err := svc.GetCourier(context.Background(), 0)
-		require.Error(t, err)
-	})
-
-	t.Run("ok -> returns model from repo", func(t *testing.T) {
-		t.Parallel()
-
-		ctrl := newCtrl(t)
-		mockRepo := NewMockCourierRepository(ctrl)
-		svc := New(mockRepo, fakeTx{})
-
-		want := &models.Courier{ID: 10, Name: "John"}
-		mockRepo.EXPECT().GetCourier(gomock.Any(), int64(10)).Return(want, nil)
-
-		got, err := svc.GetCourier(context.Background(), 10)
-		require.NoError(t, err)
-		require.NotNil(t, got)
-		assert.Equal(t, 10, got.ID)
-		assert.Equal(t, "John", got.Name)
-	})
+type deps struct {
+	cr  *MockcourierRepository
+	txm *Mocktx
 }
 
-func TestService_ListCouriers(t *testing.T) {
-	t.Parallel()
-
+func makeDeps(t *testing.T) deps {
+	t.Helper()
 	ctrl := newCtrl(t)
-	mockRepo := NewMockCourierRepository(ctrl)
-	svc := New(mockRepo, fakeTx{})
 
-	mockRepo.EXPECT().ListCouriers(gomock.Any()).
-		Return([]*models.Courier{{ID: 1}, {ID: 2}}, nil)
-
-	res, err := svc.ListCouriers(context.Background())
-	require.NoError(t, err)
-	require.Len(t, res, 2)
+	return deps{
+		cr:  NewMockcourierRepository(ctrl),
+		txm: NewMocktx(ctrl),
+	}
 }
 
-func TestService_CreateCourier(t *testing.T) {
+
+func TestCourierService_GetCourier_Table(t *testing.T) {
 	t.Parallel()
 
-	t.Run("invalid model -> error, repo not called", func(t *testing.T) {
-		t.Parallel()
+	type tc struct {
+		name    string
+		id      int64
+		setup   func(t *testing.T, d deps, ctx context.Context, id int64)
+		want    *models.Courier
+		wantErr bool
+	}
 
-		ctrl := newCtrl(t)
-		mockRepo := NewMockCourierRepository(ctrl)
-		svc := New(mockRepo, fakeTx{})
+	cases := []tc{
+		{
+			name: "success",
+			id:   10,
+			setup: func(t *testing.T, d deps, ctx context.Context, id int64) {
+				c := &models.Courier{
+					ID:     10,
+					Status: models.StatusAvailable,
+				}
+				d.cr.
+					EXPECT().
+					GetCourier(ctx, id).
+					Return(c, nil)
+			},
+			want:    &models.Courier{ID: 10, Status: models.StatusAvailable},
+			wantErr: false,
+		},
+		{
+			name: "repo_error",
+			id:   11,
+			setup: func(t *testing.T, d deps, ctx context.Context, id int64) {
+				expected := errors.New("db error")
+				d.cr.
+					EXPECT().
+					GetCourier(ctx, id).
+					Return(nil, expected)
+			},
+			want:    nil,
+			wantErr: true,
+		},
+		{
+			name:    "invalid_id",
+			id:      0,
+			setup:   nil,
+			want:    nil,
+			wantErr: true,
+		},
+		{
+			name:    "invalid_negative_id",
+			id:      -1,
+			setup:   nil,
+			want:    nil,
+			wantErr: true,
+		},
+	}
 
-		in := &models.Courier{
-			Name:      "Mike",
-			Phone:     "123",
-			Status:    models.StatusAvailable,
-			Transport: models.TransportCar,
-		}
-		_, err := svc.CreateCourier(context.Background(), in)
-		require.Error(t, err)
-	})
+	for _, c := range cases {
+		c := c
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 
-	t.Run("ok -> repo.CreateCourier called, returns id", func(t *testing.T) {
-		t.Parallel()
+			d := makeDeps(t)
+			ctx := context.Background()
 
-		ctrl := newCtrl(t)
-		mockRepo := NewMockCourierRepository(ctrl)
-		svc := New(mockRepo, fakeTx{})
+			if c.setup != nil {
+				c.setup(t, d, ctx, c.id)
+			}
 
-		in := &models.Courier{
-			Name:      "Mike",
-			Phone:     "+79991234567",
-			Status:    models.StatusAvailable,
-			Transport: models.TransportOnFoot,
-		}
-		mockRepo.EXPECT().CreateCourier(gomock.Any(), in).Return(42, nil)
+			svc := New(d.cr, d.txm)
 
-		id, err := svc.CreateCourier(context.Background(), in)
-		require.NoError(t, err)
-		assert.Equal(t, 42, id)
-	})
+			res, err := svc.GetCourier(ctx, c.id)
 
-	t.Run("repo error bubbles up", func(t *testing.T) {
-		t.Parallel()
+			if c.wantErr {
+				require.Error(t, err)
+				assert.Nil(t, res)
+				return
+			}
 
-		ctrl := newCtrl(t)
-		mockRepo := NewMockCourierRepository(ctrl)
-		svc := New(mockRepo, fakeTx{})
+			require.NoError(t, err)
+			require.NotNil(t, res)
 
-		in := &models.Courier{
-			Name:      "Mike",
-			Phone:     "+79991234567",
-			Status:    models.StatusAvailable,
-			Transport: models.TransportCar,
-		}
-		mockRepo.EXPECT().CreateCourier(gomock.Any(), in).Return(0, errors.New("db"))
-
-		_, err := svc.CreateCourier(context.Background(), in)
-		require.Error(t, err)
-	})
+			assert.Equal(t, c.want.ID, res.ID)
+			assert.Equal(t, c.want.Status, res.Status)
+		})
+	}
 }
 
-func TestService_UpdateCourier(t *testing.T) {
+func TestCourierService_ListCouriers_Table(t *testing.T) {
 	t.Parallel()
 
-	t.Run("invalid update -> error, repo not called", func(t *testing.T) {
-		t.Parallel()
+	type tc struct {
+		name  string
+		setup func(t *testing.T, d deps, ctx context.Context)
+		want  []*models.Courier
+		err   bool
+	}
 
-		ctrl := newCtrl(t)
-		mockRepo := NewMockCourierRepository(ctrl)
-		svc := New(mockRepo, fakeTx{})
+	cases := []tc{
+		{
+			name: "success_empty",
+			setup: func(t *testing.T, d deps, ctx context.Context) {
+				d.cr.
+					EXPECT().
+					ListCouriers(ctx).
+					Return([]*models.Courier{}, nil)
+			},
+			want: []*models.Courier{},
+			err:  false,
+		},
+		{
+			name: "success_non_empty",
+			setup: func(t *testing.T, d deps, ctx context.Context) {
+				list := []*models.Courier{
+					{ID: 1, Status: models.StatusAvailable},
+					{ID: 2, Status: models.StatusBusy},
+				}
+				d.cr.
+					EXPECT().
+					ListCouriers(ctx).
+					Return(list, nil)
+			},
+			want: []*models.Courier{
+				{ID: 1, Status: models.StatusAvailable},
+				{ID: 2, Status: models.StatusBusy},
+			},
+			err: false,
+		},
+		{
+			name: "repo_error",
+			setup: func(t *testing.T, d deps, ctx context.Context) {
+				d.cr.
+					EXPECT().
+					ListCouriers(ctx).
+					Return(nil, errors.New("db error"))
+			},
+			want: nil,
+			err:  true,
+		},
+	}
 
-		in := &models.CourierUpdate{ID: 0}
-		err := svc.UpdateCourier(context.Background(), in)
-		require.Error(t, err)
-	})
+	for _, c := range cases {
+		c := c
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 
-	t.Run("ok -> repo.UpdateCourier called", func(t *testing.T) {
-		t.Parallel()
+			d := makeDeps(t)
+			ctx := context.Background()
 
-		ctrl := newCtrl(t)
-		mockRepo := NewMockCourierRepository(ctrl)
-		svc := New(mockRepo, fakeTx{})
+			c.setup(t, d, ctx)
 
-		name := "New Name"
-		in := &models.CourierUpdate{ID: 10, Name: &name}
+			svc := New(d.cr, d.txm)
 
-		mockRepo.EXPECT().UpdateCourier(gomock.Any(), in).Return(nil)
+			res, err := svc.ListCouriers(ctx)
 
-		err := svc.UpdateCourier(context.Background(), in)
-		require.NoError(t, err)
-	})
+			if c.err {
+				require.Error(t, err)
+				assert.Nil(t, res)
+				return
+			}
+
+			require.NoError(t, err)
+			assert.Len(t, res, len(c.want))
+
+			for i := range c.want {
+				assert.Equal(t, c.want[i].ID, res[i].ID)
+				assert.Equal(t, c.want[i].Status, res[i].Status)
+			}
+		})
+	}
 }
+
+
+
+func TestCourierService_CreateCourier_Table(t *testing.T) {
+	t.Parallel()
+
+	type tc struct {
+		name      string
+		model     *models.Courier
+		setup     func(t *testing.T, d deps, ctx context.Context, model *models.Courier)
+		wantID    int
+		wantErr   bool
+		wantPanic bool
+	}
+
+	validCourier := func(transport models.TransportType) *models.Courier {
+		return &models.Courier{
+			Name:      "Ivan Petrov",
+			Phone:     "+79990000000",
+			Status:    models.StatusAvailable,
+			Transport: transport,
+		}
+	}
+
+	cases := []tc{
+		{
+			name:  "success",
+			model: validCourier(models.TransportOnFoot),
+			setup: func(t *testing.T, d deps, ctx context.Context, model *models.Courier) {
+				d.cr.
+					EXPECT().
+					CreateCourier(ctx, model).
+					Return(123, nil)
+			},
+			wantID:  123,
+			wantErr: false,
+		},
+		{
+			name:  "repo_error",
+			model: validCourier(models.TransportScooter),
+			setup: func(t *testing.T, d deps, ctx context.Context, model *models.Courier) {
+				d.cr.
+					EXPECT().
+					CreateCourier(ctx, model).
+					Return(0, errors.New("insert failed"))
+			},
+			wantID:  0,
+			wantErr: true,
+		},
+		{
+			name:      "invalid_model_nil",
+			model:     nil,
+			setup:     nil,
+			wantPanic: true,
+		},
+		{
+			name: "invalid_model_fields_blank_name",
+			model: &models.Courier{
+				Name:      "",
+				Phone:     "+79990000000",
+				Status:    models.StatusAvailable,
+				Transport: models.TransportOnFoot,
+			},
+			setup:   nil,
+			wantErr: true,
+		},
+	}
+
+	for _, c := range cases {
+		c := c
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+
+			d := makeDeps(t)
+			ctx := context.Background()
+
+			if c.setup != nil {
+				c.setup(t, d, ctx, c.model)
+			}
+
+			svc := New(d.cr, d.txm)
+
+			call := func() (int, error) {
+				return svc.CreateCourier(ctx, c.model)
+			}
+
+			if c.wantPanic {
+				assert.Panics(t, func() { _, _ = call() })
+				return
+			}
+
+			id, err := call()
+
+			if c.wantErr {
+				require.Error(t, err)
+				assert.Equal(t, 0, id)
+				return
+			}
+
+			require.NoError(t, err)
+			assert.Equal(t, c.wantID, id)
+		})
+	}
+}
+
+
+
+
+func TestCourierService_UpdateCourier_Table(t *testing.T) {
+	t.Parallel()
+
+	type tc struct {
+		name      string
+		model     *models.CourierUpdate
+		setup     func(t *testing.T, d deps, ctx context.Context, model *models.CourierUpdate)
+		wantErr   bool
+		wantPanic bool
+	}
+
+	statusBusy := models.StatusBusy
+
+	cases := []tc{
+		{
+			name: "success",
+			model: &models.CourierUpdate{
+				ID:     10,
+				Status: &statusBusy,
+			},
+			setup: func(t *testing.T, d deps, ctx context.Context, model *models.CourierUpdate) {
+				d.cr.
+					EXPECT().
+					UpdateCourier(ctx, model).
+					Return(nil)
+			},
+			wantErr: false,
+		},
+		{
+			name: "repo_error",
+			model: &models.CourierUpdate{
+				ID:     11,
+				Status: &statusBusy,
+			},
+			setup: func(t *testing.T, d deps, ctx context.Context, model *models.CourierUpdate) {
+				d.cr.
+					EXPECT().
+					UpdateCourier(ctx, model).
+					Return(errors.New("update failed"))
+			},
+			wantErr: true,
+		},
+		{
+			name:      "invalid_model_nil",
+			model:     nil,
+			setup:     nil,
+			wantPanic: true,
+		},
+		{
+			name: "invalid_model_fields",
+			model: &models.CourierUpdate{
+				ID: 0,
+			},
+			setup:   nil,
+			wantErr: true,
+		},
+	}
+
+	for _, c := range cases {
+		c := c
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+
+			d := makeDeps(t)
+			ctx := context.Background()
+
+			if c.setup != nil {
+				c.setup(t, d, ctx, c.model)
+			}
+
+			svc := New(d.cr, d.txm)
+
+			call := func() error {
+				return svc.UpdateCourier(ctx, c.model)
+			}
+
+			if c.wantPanic {
+				assert.Panics(t, func() { _ = call() })
+				return
+			}
+
+			err := call()
+
+			if c.wantErr {
+				require.Error(t, err)
+				return
+			}
+
+			require.NoError(t, err)
+		})
+	}
+}
+

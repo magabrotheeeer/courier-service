@@ -7,19 +7,18 @@ import (
 	"strconv"
 	"syscall"
 
-	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/config"
 	courierhandler "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/courier"
 	deliveryhandler "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/delivery"
-	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/config"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/routes"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/logger"
-	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/repository/postgres"
-	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/server"
 	courierrepository "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/repository/courier"
 	deliveryrepository "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/repository/delivery"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/scheduler"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/server"
 	courierservice "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/service/courier"
 	deliveryservice "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/service/delivery"
-	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/service/delivery/factory"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/postgres"
 	tx "github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/txmanager"
 	"github.com/spf13/pflag"
 )
@@ -57,13 +56,13 @@ func main() {
 	dr := deliveryrepository.New(txm)
 
 	cs := courierservice.New(cr, txm)
-	fac := factory.New()
+	fac := deliveryservice.NewFactory()
 	ds := deliveryservice.New(dr, cr, txm, fac)
 
 	ch := courierhandler.New(cs, log)
 	dh := deliveryhandler.New(ds, log)
 
-	router := handler.RegisterRoutes(ch, dh)
+	router := routes.RegisterRoutes(ch, dh)
 	srv := server.New(strconv.Itoa(cfg.Port), router, log)
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)

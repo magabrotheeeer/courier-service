@@ -1,6 +1,8 @@
 services:
   service-courier:
-    build: .
+    build: 
+      context: .
+      dockerfile: cmd/service/Dockerfile
     ports:
       - "${COURIER_PORT}:${PORT}"
     environment:

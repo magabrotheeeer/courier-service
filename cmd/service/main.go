@@ -6,12 +6,15 @@ import (
 	"os/signal"
 	"strconv"
 	"syscall"
+	"time"
 
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/config"
+	ordergateway "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/gateway/order"
 	courierhandler "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/courier"
 	deliveryhandler "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/delivery"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/routes"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/logger"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/poller"
 	courierrepository "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/repository/courier"
 	deliveryrepository "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/repository/delivery"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/scheduler"
@@ -20,7 +23,10 @@ import (
 	deliveryservice "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/service/delivery"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/postgres"
 	tx "github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/txmanager"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/proto"
 	"github.com/spf13/pflag"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 )
 
 func main() {
@@ -50,6 +56,13 @@ func main() {
 		log.Error("init db pool", "err", err)
 		os.Exit(1)
 	}
+	conn, err := grpc.NewClient(cfg.GRPCAddress, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		log.Error("init gprc", "err", err)
+		os.Exit(1)
+	}
+	defer conn.Close()
+	client := proto.NewOrdersServiceClient(conn)
 
 	txm := tx.New(pool)
 	cr := courierrepository.New(txm)
@@ -65,11 +78,15 @@ func main() {
 	router := routes.RegisterRoutes(ch, dh)
 	srv := server.New(strconv.Itoa(cfg.Port), router, log)
 
+	ogw := ordergateway.New(client)
+	pl := poller.New(ogw, ds, log, 5*time.Second)
+
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
 	sc := scheduler.NewScheduler(ds, log, cfg.SchedulerInterval)
 	go sc.Start(ctx)
+	go pl.Start(ctx)
 
 	go srv.Start()
 	<-ctx.Done()

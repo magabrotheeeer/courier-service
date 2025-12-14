@@ -30,6 +30,7 @@ type Config struct {
 	LogLevel          string        `env:"LOG_LEVEL"        env-default:"debug" validate:"oneof=debug info warn error"`
 	DB                DBConfig
 	SchedulerInterval time.Duration `env:"SCHEDULER_INTERVAL"`
+	GRPCAddress       string        `env:"ORDER_SERVICE_HOST"`
 }
 
 func MustLoad() (*Config, error) {

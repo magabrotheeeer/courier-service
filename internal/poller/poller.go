@@ -48,7 +48,7 @@ func (p *Poller) run(ctx context.Context) {
 
 	res, err := p.gw.GetOrders(ctx, from)
 	if err != nil {
-		p.logger.Warn("orders poller: get orders failed", sl.Err(err))
+		p.logger.Warn("orders poller: get orders", sl.Err(err))
 		return
 	}
 
@@ -62,7 +62,7 @@ func (p *Poller) run(ctx context.Context) {
 		created := o.GetCreatedAt().AsTime()
 
 		if _, err := p.ds.DeliveryAssign(ctx, o.GetId()); err != nil {
-			p.logger.Warn("orders poller: assign courier failed", slog.String("order_id", o.GetId()), sl.Err(err))
+			p.logger.Warn("orders poller: assign courier", slog.String("order_id", o.GetId()), sl.Err(err))
 			continue
 		}
 

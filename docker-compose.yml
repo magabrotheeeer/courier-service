@@ -15,6 +15,21 @@ services:
     networks:
       - infrastructure_default
 
+  service-courier-worker:
+    build:
+      context: .
+      dockerfile: cmd/service/Dockerfile
+    entrypoint: ["/service-courier-worker"]
+    env_file:
+      - .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
+    networks:
+      - infrastructure_default
+
   postgres:
     image: postgres:15 # Официальный образ PostgreSQL
     container_name: my-postgres # Имя контейнера

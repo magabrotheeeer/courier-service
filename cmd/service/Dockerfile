@@ -1,13 +1,16 @@
-FROM golang:1.25 as builder
+FROM golang:1.25 AS builder
 WORKDIR /app
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
+
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o service ./cmd/service
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o worker  ./cmd/worker
 
 FROM gcr.io/distroless/base-debian12
 WORKDIR /
-COPY --from=builder /app/service .
+COPY --from=builder /app/service /service-courier
+COPY --from=builder /app/worker  /service-courier-worker
 EXPOSE 8080
 USER nonroot:nonroot
-ENTRYPOINT ["/service"]
+ENTRYPOINT ["/service-courier"]

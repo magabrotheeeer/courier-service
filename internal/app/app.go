@@ -29,7 +29,7 @@ type Container struct {
 func Build(ctx context.Context) (*Container, error) {
 	cfg, err := config.MustLoad()
 	if err != nil {
-		return nil, fmt.Errorf("init config: ", err.Error())
+		return nil, fmt.Errorf("init config: %v", err.Error())
 	}
 
 	log := logger.New(cfg.LogLevel, os.Stdout)
@@ -40,7 +40,7 @@ func Build(ctx context.Context) (*Container, error) {
 		MaxConnLifetime: cfg.DB.Pool.MaxConnLifetime,
 	}, log)
 	if err != nil {
-		return nil, fmt.Errorf("init DB: ", err.Error())
+		return nil, fmt.Errorf("init DB: %v", err.Error())
 	}
 
 	txm := tx.New(pool)

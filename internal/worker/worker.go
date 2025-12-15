@@ -46,6 +46,7 @@ func (w *Worker) Start(ctx context.Context) {
 func (w *Worker) run(ctx context.Context) {
 	from := w.cursor
 
+	// получить заказы, начиная с from
 	res, err := w.gw.GetOrders(ctx, from)
 	if err != nil {
 		w.logger.Warn("orders poller: get orders", sl.Err(err))
@@ -71,5 +72,6 @@ func (w *Worker) run(ctx context.Context) {
 		}
 	}
 
+	// берем тольк самые свежие заказыб обновляя курсор
 	w.cursor = maxCreated.Add(time.Nanosecond)
 }

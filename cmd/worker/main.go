@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"os"
 	"os/signal"
 	"syscall"
 	"time"
@@ -25,8 +24,7 @@ func main() {
 
 	conn, err := grpc.NewClient(c.Cfg.GRPCAddress, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
-		c.Log.Error("init grpc", "err", err)
-		os.Exit(1)
+		panic("app build: " + err.Error())
 	}
 	defer conn.Close()
 	client := proto.NewOrdersServiceClient(conn)

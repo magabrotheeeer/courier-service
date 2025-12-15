@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"os"
 	"os/signal"
 	"strconv"
 	"syscall"
@@ -27,9 +26,7 @@ func main() {
 
 	c, err := app.Build(ctx)
 	if err != nil {
-		//TODO
-		// ("app build failed", "err", err)
-		os.Exit(1)
+		panic("app build: " + err.Error())
 	}
 	defer c.Pool.Close()
 

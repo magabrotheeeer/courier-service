@@ -16,13 +16,11 @@ import (
 )
 
 func main() {
-	ctx := context.Background()
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
 
 	portFlag := pflag.IntP("port", "p", 0, "HTTP server port")
 	pflag.Parse()
-
-	ctx, stop := signal.NotifyContext(ctx, syscall.SIGINT, syscall.SIGTERM)
-	defer stop()
 
 	c, err := app.Build(ctx)
 	if err != nil {

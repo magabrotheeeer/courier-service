@@ -21,7 +21,7 @@ func New(gw gateway, ds deliveryService, interval time.Duration) *OrderGRPCUseca
 	}
 }
 
-func (ou *OrderGRPCUsecase) ProcessAssignCourier(ctx context.Context) error {
+func (ou *OrderGRPCUsecase) Process(ctx context.Context) error {
 	from := ou.cursor
 
 	orders, err := ou.gw.GetOrders(ctx, from)
@@ -34,7 +34,7 @@ func (ou *OrderGRPCUsecase) ProcessAssignCourier(ctx context.Context) error {
 
 	maxCreated := ou.cursor
 	for _, o := range orders {
-		if _, err := ou.ds.DeliveryAssign(ctx, o.ID); err != nil {
+		if _, err := ou.ds.DeliveryAssign(ctx, o.OrderID); err != nil {
 			continue
 		}
 

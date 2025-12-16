@@ -4,6 +4,6 @@ import (
 	"context"
 )
 
-type OrderUsecase interface {
-	ProcessAssignCourier(ctx context.Context) error
+type OrderGRPCUsecase interface {
+	Process(ctx context.Context) error
 }

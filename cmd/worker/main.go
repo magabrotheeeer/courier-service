@@ -2,35 +2,58 @@ package main
 
 import (
 	"context"
+	"os"
 	"os/signal"
 	"syscall"
 
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/app"
+	ordergrpc "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/gateway/grpc/order"
+	orderconsumer "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/consumer/order"
+	ocu "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/usecase/order/consumer"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/kafka"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/sl"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/proto"
+	"github.com/IBM/sarama"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 )
 
 func main() {
-	ctx := context.Background()
-	c, err := app.Build(ctx)
-	if err != nil {
-
-	}
-	defer c.Pool.Close()
-
-
-	// conn, err := grpc.NewClient(c.Cfg.GRPCAddress, grpc.WithTransportCredentials(insecure.NewCredentials()))
-	// if err != nil {
-	// 	panic("app build: " + err.Error())
-	// }
-	// defer conn.Close()
-	// client := proto.NewOrdersServiceClient(conn)
-
-	// ogw := ordergateway.New(client)
-	// ou := orderusecase.New(ogw, c.DS, c.Cfg.OrderWorkerInterval)
-	// wk := worker.New(ou, c.Log, c.Cfg.OrderWorkerInterval)
-
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	// go wk.Start(ctx)
-	<-ctx.Done()
+	c, err := app.Build(ctx)
+	if err != nil {
+		panic("app build: " + err.Error())
+	}
+	defer c.Pool.Close()
+
+	conn, err := grpc.NewClient(c.Cfg.GRPCAddress, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		panic("app build: " + err.Error())
+	}
+	defer conn.Close()
+
+	client := proto.NewOrdersServiceClient(conn)
+	ogw := ordergrpc.New(client)
+
+	configKafka := kafka.Init()
+	kafkaClient, err := sarama.NewConsumerGroup([]string{"kafka:" + c.Cfg.Kafka.KafkaClientPort}, c.Cfg.Kafka.GroupID, configKafka)
+	if err != nil {
+		c.Log.Error("failed to init kafka", sl.Err(err))
+		os.Exit(1)
+	}
+	defer kafkaClient.Close()
+
+	factory := ocu.NewFactory(c.DS)
+	uc := ocu.New(factory, ogw)
+	h := orderconsumer.New(uc, c.Log)
+
+
+	for ctx.Err() == nil {
+		if err := kafkaClient.Consume(ctx, []string{c.Cfg.Kafka.TopicName}, h); err != nil {
+			c.Log.Warn("kafka consume", sl.Err(err))
+		}
+	}
+	c.Log.Info("worker stopped")
 }

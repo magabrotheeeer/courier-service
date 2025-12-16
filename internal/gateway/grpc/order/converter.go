@@ -15,7 +15,7 @@ func toDomainOrderList(src []*proto.Order) []models.Order {
 
 func toDomainOrder(o *proto.Order) models.Order {
 	return models.Order{
-		ID:        o.GetId(),
+		OrderID:   o.GetId(),
 		CreatedAt: o.GetCreatedAt().AsTime(),
 	}
 }

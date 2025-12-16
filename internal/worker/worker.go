@@ -9,14 +9,14 @@ import (
 )
 
 type Worker struct {
-	ou       OrderUsecase
+	ogu       OrderGRPCUsecase
 	logger   *slog.Logger
 	interval time.Duration
 }
 
-func New(ou OrderUsecase, logger *slog.Logger, interval time.Duration) *Worker {
+func New(ogu OrderGRPCUsecase, logger *slog.Logger, interval time.Duration) *Worker {
 	return &Worker{
-		ou:       ou,
+		ogu:       ogu,
 		logger:   logger,
 		interval: interval,
 	}
@@ -25,7 +25,7 @@ func (w *Worker) Start(ctx context.Context) {
 	ticker := time.NewTicker(w.interval)
 	defer ticker.Stop()
 
-	w.ou.ProcessAssignCourier(ctx)
+	w.ogu.Process(ctx)
 
 	for {
 		select {
@@ -33,7 +33,7 @@ func (w *Worker) Start(ctx context.Context) {
 			w.logger.Info("orders worker stopped by context")
 			return
 		case <-ticker.C:
-			if err := w.ou.ProcessAssignCourier(ctx); err != nil {
+			if err := w.ogu.Process(ctx); err != nil {
 				w.logger.Warn("orders worker: ", sl.Err(err))
 			}
 		}

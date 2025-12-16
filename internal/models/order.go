@@ -11,7 +11,7 @@ const (
 )
 
 type Order struct {
-	ID        string
+	OrderID   string
 	CreatedAt time.Time
 	Status    OrderStatus
 }

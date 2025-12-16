@@ -65,6 +65,21 @@ func (mr *MockdeliveryRepositoryMockRecorder) DeleteDelivery(ctx, orderID interf
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteDelivery", reflect.TypeOf((*MockdeliveryRepository)(nil).DeleteDelivery), ctx, orderID)
 }
 
+// FindCourierIDByOrderID mocks base method.
+func (m *MockdeliveryRepository) FindCourierIDByOrderID(ctx context.Context, orderID string) (int64, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "FindCourierIDByOrderID", ctx, orderID)
+	ret0, _ := ret[0].(int64)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// FindCourierIDByOrderID indicates an expected call of FindCourierIDByOrderID.
+func (mr *MockdeliveryRepositoryMockRecorder) FindCourierIDByOrderID(ctx, orderID interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindCourierIDByOrderID", reflect.TypeOf((*MockdeliveryRepository)(nil).FindCourierIDByOrderID), ctx, orderID)
+}
+
 // FindDeliveryByOrderID mocks base method.
 func (m *MockdeliveryRepository) FindDeliveryByOrderID(ctx context.Context, orderID string) (*models.Delivery, error) {
 	m.ctrl.T.Helper()

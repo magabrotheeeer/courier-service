@@ -1,4 +1,4 @@
-package orderusecase
+package ordergrpcusecase
 
 import (
 	"context"

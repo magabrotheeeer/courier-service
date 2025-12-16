@@ -1,4 +1,4 @@
-package common
+package commonhttp
 
 import (
 	"net/http"

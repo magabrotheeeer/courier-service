@@ -1,4 +1,4 @@
-package orderusecase
+package ordergrpcusecase
 
 import (
 	"context"
@@ -6,22 +6,22 @@ import (
 	"time"
 )
 
-type OrderUsecase struct {
+type OrderGRPCUsecase struct {
 	gw     gateway
 	ds     deliveryService
 	cursor time.Time
 }
 
-func New(gw gateway, ds deliveryService, interval time.Duration) *OrderUsecase {
+func New(gw gateway, ds deliveryService, interval time.Duration) *OrderGRPCUsecase {
 	now := time.Now().UTC()
-	return &OrderUsecase{
+	return &OrderGRPCUsecase{
 		gw:     gw,
 		ds:     ds,
 		cursor: now.Add(-interval),
 	}
 }
 
-func (ou *OrderUsecase) ProcessAssignCourier(ctx context.Context) error {
+func (ou *OrderGRPCUsecase) ProcessAssignCourier(ctx context.Context) error {
 	from := ou.cursor
 
 	orders, err := ou.gw.GetOrders(ctx, from)

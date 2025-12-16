@@ -5,8 +5,8 @@ import (
 	"log/slog"
 	"net/http"
 
-	dtodelivery "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/dto/delivery"
-	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/response"
+	dtodelivery "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/http/dto/delivery"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/http/response"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/sl"
 )
 

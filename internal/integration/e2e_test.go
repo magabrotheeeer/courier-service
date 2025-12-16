@@ -16,8 +16,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	dtocourier "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/dto/courier"
-	dtodelivery "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/dto/delivery"
+	dtocourier "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/http/dto/courier"
+	dtodelivery "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/http/dto/delivery"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/integration/testenv"
 )
 

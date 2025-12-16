@@ -1,4 +1,4 @@
-package courierhandler
+package courierhttp
 
 import (
 	"context"

@@ -2,7 +2,7 @@
 // Source: github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/courier (interfaces: CourierService)
 
 // Package courierhandler is a generated GoMock package.
-package courierhandler
+package courierhttp
 
 import (
 	context "context"

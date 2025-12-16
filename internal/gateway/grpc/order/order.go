@@ -1,4 +1,4 @@
-package ordergateway
+package ordergrpc
 
 import (
 	"context"

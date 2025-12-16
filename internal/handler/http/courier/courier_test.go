@@ -1,4 +1,4 @@
-package courierhandler
+package courierhttp
 
 import (
 	"bytes"
@@ -17,7 +17,7 @@ import (
 	"log/slog"
 	"os"
 
-	dtocourier "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/dto/courier"
+	dtocourier "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/http/dto/courier"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/errs"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/models"
 )

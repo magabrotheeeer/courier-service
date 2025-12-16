@@ -1,4 +1,4 @@
-package courierhandler
+package courierhttp
 
 import (
 	"encoding/json"
@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"strconv"
 
-	dtocourier "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/dto/courier"
-	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/response"
+	dtocourier "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/http/dto/courier"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/http/response"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/sl"
 	"github.com/go-chi/chi/v5"
 )

@@ -1,4 +1,4 @@
-package ordergateway
+package ordergrpc
 
 import (
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/models"

@@ -9,9 +9,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	courierhandler "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/courier"
-	deliveryhandler "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/delivery"
-	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/routes"
+	courierhandler "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/http/courier"
+	deliveryhandler "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/http/delivery"
+	routeshttp "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/http/routes"
 	courierrepo "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/repository/courier"
 	deliveryrepo "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/repository/delivery"
 	couriersvc "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/service/courier"
@@ -40,7 +40,7 @@ func Wire(pg *PG) (*App, error) {
 	ch := courierhandler.New(cs, logger)
 	dh := deliveryhandler.New(ds, logger)
 
-	r := routes.RegisterRoutes(ch, dh)
+	r := routeshttp.RegisterRoutes(ch, dh)
 
 	return &App{Router: r}, nil
 }

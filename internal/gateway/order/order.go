@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/models"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -16,13 +17,21 @@ func New(client client) *OrderGateway {
 	return &OrderGateway{client: client}
 }
 
-func (od *OrderGateway) GetOrders(ctx context.Context, from time.Time) (*proto.GetOrdersResponse, error) {
-    return od.client.GetOrders(ctx, &proto.GetOrdersRequest{
-        From: timestamppb.New(from),
-    })
-}
-func (od *OrderGateway) GetOrderById(ctx context.Context, id string) (*proto.GetOrderByIdResponse, error) {
-	return od.client.GetOrderById(ctx, &proto.GetOrderByIdRequest{
-		Id: id,
+func (g *OrderGateway) GetOrders(ctx context.Context, from time.Time) ([]models.Order, error) {
+	res, err := g.client.GetOrders(ctx, &proto.GetOrdersRequest{
+		From: timestamppb.New(from),
 	})
+	if err != nil {
+		return nil, err
+	}
+
+	return toDomainOrderList(res.GetOrders()), nil
+}
+
+func (g *OrderGateway) GetOrderById(ctx context.Context, id string) (models.Order, error) {
+	res, err := g.client.GetOrderById(ctx, &proto.GetOrderByIdRequest{Id: id})
+	if err != nil {
+		return models.Order{}, err
+	}
+	return toDomainOrder(res.GetOrder()), nil
 }

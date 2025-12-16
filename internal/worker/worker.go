@@ -9,69 +9,33 @@ import (
 )
 
 type Worker struct {
-	gw       gateway
-	ds       deliveryService
+	ou       OrderUsecase
 	logger   *slog.Logger
 	interval time.Duration
-	cursor   time.Time
 }
 
-func New(gw gateway, ds deliveryService, logger *slog.Logger, interval time.Duration) *Worker {
-	now := time.Now()
+func New(ou OrderUsecase, logger *slog.Logger, interval time.Duration) *Worker {
 	return &Worker{
-		gw:       gw,
-		ds:       ds,
+		ou:       ou,
 		logger:   logger,
 		interval: interval,
-		cursor:   now.Add(-interval),
 	}
 }
 func (w *Worker) Start(ctx context.Context) {
 	ticker := time.NewTicker(w.interval)
 	defer ticker.Stop()
 
-	w.run(ctx)
+	w.ou.ProcessAssignCourier(ctx)
 
 	for {
 		select {
 		case <-ctx.Done():
-			w.logger.Info("orders poller stopped by context")
+			w.logger.Info("orders worker stopped by context")
 			return
 		case <-ticker.C:
-			w.run(ctx)
+			if err := w.ou.ProcessAssignCourier(ctx); err != nil {
+				w.logger.Warn("orders worker: ", sl.Err(err))
+			}
 		}
 	}
-}
-
-func (w *Worker) run(ctx context.Context) {
-	from := w.cursor
-
-	// получить заказы, начиная с from
-	res, err := w.gw.GetOrders(ctx, from)
-	if err != nil {
-		w.logger.Warn("orders poller: get orders", sl.Err(err))
-		return
-	}
-
-	orders := res.GetOrders()
-	if len(orders) == 0 {
-		return
-	}
-
-	maxCreated := w.cursor
-	for _, o := range orders {
-		created := o.GetCreatedAt().AsTime()
-
-		if _, err := w.ds.DeliveryAssign(ctx, o.GetId()); err != nil {
-			w.logger.Warn("orders poller: assign courier", slog.String("order_id", o.GetId()), sl.Err(err))
-			continue
-		}
-
-		if created.After(maxCreated) {
-			maxCreated = created
-		}
-	}
-
-	// берем тольк самые свежие заказыб обновляя курсор
-	w.cursor = maxCreated.Add(time.Nanosecond)
 }

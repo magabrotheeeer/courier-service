@@ -23,6 +23,8 @@ func TestMustLoad_Success(t *testing.T) {
 	t.Setenv("PORT", "9090")
 	t.Setenv("LOG_LEVEL", "info")
 	t.Setenv("SCHEDULER_INTERVAL", "10s")
+	t.Setenv("ORDER_SERVICE_HOST", "service-order:50051")
+	t.Setenv("ORDER_WORKER_INTERVAL", "7s")
 	setBaseDBEnv(t)
 
 	cfg, err := MustLoad()
@@ -43,11 +45,28 @@ func TestMustLoad_Success(t *testing.T) {
 	assert.Equal(t, time.Hour, cfg.DB.Pool.MaxConnLifetime)
 
 	assert.Equal(t, 10*time.Second, cfg.SchedulerInterval)
+
+	assert.Equal(t, "service-order:50051", cfg.GRPCAddress)
+	assert.Equal(t, 7*time.Second, cfg.OrderWorkerInterval)
+}
+
+func TestMustLoad_DefaultOrderWorkerInterval(t *testing.T) {
+	t.Setenv("PORT", "8080")
+	t.Setenv("LOG_LEVEL", "debug")
+	t.Setenv("SCHEDULER_INTERVAL", "10s")
+	setBaseDBEnv(t)
+
+	// нет ORDER_WORKER_INTERVAL
+	cfg, err := MustLoad()
+	require.NoError(t, err)
+
+	assert.Equal(t, 5*time.Second, cfg.OrderWorkerInterval)
 }
 
 func TestMustLoad_ValidationError_PortOutOfRange(t *testing.T) {
 	t.Setenv("PORT", "70000") // > 65535
 	t.Setenv("LOG_LEVEL", "debug")
+	t.Setenv("SCHEDULER_INTERVAL", "10s")
 	setBaseDBEnv(t)
 
 	_, err := MustLoad()
@@ -58,8 +77,21 @@ func TestMustLoad_ValidationError_PortOutOfRange(t *testing.T) {
 func TestMustLoad_ValidationError_SSLMode(t *testing.T) {
 	t.Setenv("PORT", "8080")
 	t.Setenv("LOG_LEVEL", "debug")
+	t.Setenv("SCHEDULER_INTERVAL", "10s")
 	setBaseDBEnv(t)
 	t.Setenv("POSTGRES_SSLMODE", "bogus")
+
+	_, err := MustLoad()
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "validate env")
+}
+
+func TestMustLoad_ValidationError_OrderWorkerIntervalTooSmall(t *testing.T) {
+	t.Setenv("PORT", "8080")
+	t.Setenv("LOG_LEVEL", "debug")
+	t.Setenv("SCHEDULER_INTERVAL", "10s")
+	t.Setenv("ORDER_WORKER_INTERVAL", "500ms")
+	setBaseDBEnv(t)
 
 	_, err := MustLoad()
 	require.Error(t, err)
@@ -69,6 +101,8 @@ func TestMustLoad_ValidationError_SSLMode(t *testing.T) {
 func TestMustLoad_MissingRequired(t *testing.T) {
 	t.Setenv("PORT", "8080")
 	t.Setenv("LOG_LEVEL", "debug")
+	t.Setenv("SCHEDULER_INTERVAL", "10s")
+
 	t.Setenv("POSTGRES_HOST", "localhost")
 	t.Setenv("POSTGRES_PORT", "5432")
 	// нет USER

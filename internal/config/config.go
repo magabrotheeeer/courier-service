@@ -25,12 +25,13 @@ type DBConfig struct {
 }
 
 type Config struct {
-	Port              int           `env:"PORT"             env-default:"8080" validate:"gte=1,lte=65535"`
-	ShutdownTimeout   time.Duration `env:"SHUTDOWN_TIMEOUT" env-default:"5s"   validate:"gte=0"`
-	LogLevel          string        `env:"LOG_LEVEL"        env-default:"debug" validate:"oneof=debug info warn error"`
-	DB                DBConfig
-	SchedulerInterval time.Duration `env:"SCHEDULER_INTERVAL"`
-	GRPCAddress       string        `env:"ORDER_SERVICE_HOST"`
+	Port                int           `env:"PORT"             env-default:"8080" validate:"gte=1,lte=65535"`
+	ShutdownTimeout     time.Duration `env:"SHUTDOWN_TIMEOUT" env-default:"5s"   validate:"gte=0"`
+	LogLevel            string        `env:"LOG_LEVEL"        env-default:"debug" validate:"oneof=debug info warn error"`
+	DB                  DBConfig
+	SchedulerInterval   time.Duration `env:"SCHEDULER_INTERVAL"`
+	GRPCAddress         string        `env:"ORDER_SERVICE_HOST"`
+	OrderWorkerInterval time.Duration `env:"ORDER_WORKER_INTERVAL" env-default:"5s" validate:"gte=1s"`
 }
 
 func MustLoad() (*Config, error) {

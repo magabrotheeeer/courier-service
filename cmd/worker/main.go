@@ -8,6 +8,7 @@ import (
 
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/app"
 	ordergateway "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/gateway/order"
+	orderusecase "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/usecase/order"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/worker"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/proto"
 	"google.golang.org/grpc"
@@ -30,7 +31,8 @@ func main() {
 	client := proto.NewOrdersServiceClient(conn)
 
 	ogw := ordergateway.New(client)
-	wk := worker.New(ogw, c.DS, c.Log, 5*time.Second)
+	ou := orderusecase.New(ogw, c.DS, 5*time.Second)
+	wk := worker.New(ou, c.Log, 5*time.Second)
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()

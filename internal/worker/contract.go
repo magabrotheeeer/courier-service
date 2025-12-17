@@ -4,6 +4,6 @@ import (
 	"context"
 )
 
-type OrderGRPCUsecase interface {
+type orderGRPCUsecase interface {
 	Process(ctx context.Context) error
 }

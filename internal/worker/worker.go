@@ -2,21 +2,21 @@ package worker
 
 import (
 	"context"
-	"log/slog"
 	"time"
 
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/logger"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/sl"
 )
 
 type Worker struct {
-	ogu       OrderGRPCUsecase
-	logger   *slog.Logger
+	ogu      orderGRPCUsecase
+	logger   logger.Logger
 	interval time.Duration
 }
 
-func New(ogu OrderGRPCUsecase, logger *slog.Logger, interval time.Duration) *Worker {
+func New(ogu orderGRPCUsecase, logger logger.Logger, interval time.Duration) *Worker {
 	return &Worker{
-		ogu:       ogu,
+		ogu:      ogu,
 		logger:   logger,
 		interval: interval,
 	}

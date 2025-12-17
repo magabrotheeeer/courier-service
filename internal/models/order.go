@@ -6,7 +6,7 @@ type OrderStatus string
 
 const (
 	OrderStatusCreated   OrderStatus = "created"
-	OrderStatusCancelled OrderStatus = "cancelled"
+	OrderStatusCancelled OrderStatus = "canceled"
 	OrderStatusCompleted OrderStatus = "completed"
 )
 

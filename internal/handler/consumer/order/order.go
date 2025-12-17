@@ -6,7 +6,6 @@ import (
 
 	dtoorder "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/consumer/dto/order"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/logger"
-	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/models"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/sl"
 	"github.com/IBM/sarama"
 )
@@ -42,8 +41,7 @@ func (oh *OrderHandler) ConsumeClaim(sess sarama.ConsumerGroupSession, claim sar
 			continue
 		}
 
-		status := models.OrderStatus(req.Status)
-		if !isValidStatus(status) {
+		if !isValidStatus(req.Status) {
 			oh.log.Warn("order status changed: unsupported status", slog.Any("status", req.Status))
 			sess.MarkMessage(dtoMsg, "")
 			continue
@@ -59,9 +57,9 @@ func (oh *OrderHandler) ConsumeClaim(sess sarama.ConsumerGroupSession, claim sar
 	return nil
 }
 
-func isValidStatus(s models.OrderStatus) bool {
+func isValidStatus(s string) bool {
 	switch s {
-	case models.OrderStatusCancelled, models.OrderStatusCompleted, models.OrderStatusCreated:
+	case "canceled", "completed", "created":
 		return true
 	default:
 		return false

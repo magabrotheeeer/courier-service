@@ -6,15 +6,16 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/logger"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/sl"
 )
 
 type Server struct {
 	httpServer *http.Server
-	logger     *slog.Logger
+	logger     logger.Logger
 }
 
-func New(port string, router http.Handler, logger *slog.Logger) *Server {
+func New(port string, router http.Handler, logger logger.Logger) *Server {
 	return &Server{
 		httpServer: &http.Server{
 			Addr:    ":" + port,

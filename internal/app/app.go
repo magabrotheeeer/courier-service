@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"os"
 
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/config"
@@ -19,7 +18,7 @@ import (
 
 type Container struct {
 	Cfg  *config.Config
-	Log  *slog.Logger
+	Log  logger.Logger
 	Pool *pgxpool.Pool
 
 	CS *courierservice.CourierService

@@ -5,16 +5,17 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/logger"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/sl"
 )
 
 type Scheduler struct {
 	ds       deliveryService
-	logger   *slog.Logger
+	logger   logger.Logger
 	interval time.Duration
 }
 
-func NewScheduler(ds deliveryService, logger *slog.Logger, interval time.Duration) *Scheduler {
+func NewScheduler(ds deliveryService, logger logger.Logger, interval time.Duration) *Scheduler {
 	return &Scheduler{
 		ds:       ds,
 		logger:   logger,

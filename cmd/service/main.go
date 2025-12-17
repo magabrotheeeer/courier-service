@@ -35,7 +35,7 @@ func main() {
 	ch := courierhandler.New(c.CS, c.Log)
 	dh := deliveryhandler.New(c.DS, c.Log)
 
-	router := routeshttp.RegisterRoutes(ch, dh)
+	router := routeshttp.RegisterRoutes(ch, dh, c.Log)
 	srv := server.New(strconv.Itoa(c.Cfg.Port), router, c.Log)
 
 	sc := scheduler.NewScheduler(c.DS, c.Log, c.Cfg.SchedulerInterval)

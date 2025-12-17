@@ -5,6 +5,7 @@ import (
 	"log/slog"
 
 	dtoorder "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/consumer/dto/order"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/logger"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/models"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/sl"
 	"github.com/IBM/sarama"
@@ -12,10 +13,10 @@ import (
 
 type OrderHandler struct {
 	ocu orderConsumerUsecase
-	log *slog.Logger
+	log logger.Logger
 }
 
-func New(ocu orderConsumerUsecase, log *slog.Logger) *OrderHandler {
+func New(ocu orderConsumerUsecase, log logger.Logger) *OrderHandler {
 	return &OrderHandler{
 		ocu: ocu,
 		log: log,

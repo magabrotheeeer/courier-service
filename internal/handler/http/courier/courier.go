@@ -8,13 +8,14 @@ import (
 
 	dtocourier "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/http/dto/courier"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/http/response"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/logger"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/sl"
 	"github.com/go-chi/chi/v5"
 )
 
 type CourierHandler struct {
 	sc     courierService
-	logger *slog.Logger
+	logger logger.Logger
 }
 
 func New(sc courierService, logger *slog.Logger) *CourierHandler {

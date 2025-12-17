@@ -2,20 +2,20 @@ package deliveryhandler
 
 import (
 	"encoding/json"
-	"log/slog"
 	"net/http"
 
 	dtodelivery "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/http/dto/delivery"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/http/response"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/logger"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/sl"
 )
 
 type DeliveryHandler struct {
 	ds     deliveryService
-	logger *slog.Logger
+	logger logger.Logger
 }
 
-func New(ds deliveryService, logger *slog.Logger) *DeliveryHandler {
+func New(ds deliveryService, logger logger.Logger) *DeliveryHandler {
 	return &DeliveryHandler{ds: ds, logger: logger}
 }
 

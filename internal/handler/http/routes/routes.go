@@ -1,15 +1,20 @@
 package routeshttp
 
 import (
+
 	commonhttp "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/http/common"
 	courierhandler "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/http/courier"
 	deliveryhandler "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/http/delivery"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/http/middleware"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/logger"
 	"github.com/go-chi/chi/v5"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
-func RegisterRoutes(ch *courierhandler.CourierHandler, dh *deliveryhandler.DeliveryHandler) *chi.Mux {
+func RegisterRoutes(ch *courierhandler.CourierHandler, dh *deliveryhandler.DeliveryHandler, log logger.Logger) *chi.Mux {
 	r := chi.NewRouter()
 
+	r.Use(middleware.MetricsAndLogging(log))
 	//General
 	r.Get("/ping", commonhttp.Ping)
 	r.Head("/healthcheck", commonhttp.HealthCheck)
@@ -23,5 +28,9 @@ func RegisterRoutes(ch *courierhandler.CourierHandler, dh *deliveryhandler.Deliv
 	//Delivery
 	r.Post("/delivery/assign", dh.DeliveryAssign)
 	r.Post("/delivery/unassign", dh.DeliveryUnassign)
+
+	//Metrics
+	r.Get("/metrics", promhttp.Handler().ServeHTTP)
+
 	return r
 }

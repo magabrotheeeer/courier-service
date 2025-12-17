@@ -43,13 +43,13 @@ func NewFactory(ds deliveryService) *ProcessStatusFactory {
 	}
 }
 
-func (psf *ProcessStatusFactory) For(t models.OrderStatus) ChangeStatus {
+func (psf *ProcessStatusFactory) For(t models.OrderStatus) changeStatus {
 	switch t {
-	case models.StatusCancelled:
+	case models.OrderStatusCancelled:
 		return cancelledCourier{psf.ds}
-	case models.StatusCompleted:
+	case models.OrderStatusCompleted:
 		return completedCourier{psf.ds}
-	case models.StatusCreated:
+	case models.OrderStatusCreated:
 		return createdCourier{psf.ds}
 	default:
 		return nil

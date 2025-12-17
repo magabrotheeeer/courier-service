@@ -13,10 +13,10 @@ type deliveryService interface {
 }
 
 type processStatusFactory interface {
-	For(t models.OrderStatus) ChangeStatus
+	For(t models.OrderStatus) changeStatus
 }
 
-type ChangeStatus interface {
+type changeStatus interface {
 	Process(ctx context.Context, orderID string) error
 }
 

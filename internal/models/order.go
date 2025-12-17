@@ -5,9 +5,9 @@ import "time"
 type OrderStatus string
 
 const (
-	StatusCreated   OrderStatus = "created"
-	StatusCancelled OrderStatus = "cancelled"
-	StatusCompleted OrderStatus = "completed"
+	OrderStatusCreated   OrderStatus = "created"
+	OrderStatusCancelled OrderStatus = "cancelled"
+	OrderStatusCompleted OrderStatus = "completed"
 )
 
 type Order struct {

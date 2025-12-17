@@ -6,6 +6,6 @@ import (
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/models"
 )
 
-type OrderConsumerUsecase interface {
+type orderConsumerUsecase interface {
 	Process(ctx context.Context, order models.Order) error
 }

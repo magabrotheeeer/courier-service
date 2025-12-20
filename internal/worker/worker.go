@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/logger"
-	"github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/sl"
 )
 
 type Worker struct {
@@ -34,7 +33,7 @@ func (w *Worker) Start(ctx context.Context) {
 			return
 		case <-ticker.C:
 			if err := w.ogu.Process(ctx); err != nil {
-				w.logger.Warn("orders worker: ", sl.Err(err))
+				w.logger.Warn("orders worker: ", "error", err)
 			}
 		}
 	}

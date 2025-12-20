@@ -2,12 +2,10 @@ package server
 
 import (
 	"context"
-	"log/slog"
 	"net/http"
 	"time"
 
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/logger"
-	"github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/sl"
 )
 
 type Server struct {
@@ -26,10 +24,10 @@ func New(port string, router http.Handler, logger logger.Logger) *Server {
 }
 
 func (s *Server) Start() {
-	s.logger.Info("Starting server", slog.String("address", s.httpServer.Addr))
+	s.logger.Info("Starting server", "address", s.httpServer.Addr)
 
 	if err := s.httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-		s.logger.Error("Server error", sl.Err(err))
+		s.logger.Error("Server error", "error", err)
 	}
 }
 
@@ -40,10 +38,10 @@ func (s *Server) Shutdown(timeout time.Duration) {
 	defer cancel()
 
 	if err := s.httpServer.Shutdown(ctx); err != nil {
-		s.logger.Error("Graceful shutdown failed", sl.Err(err))
+		s.logger.Error("Graceful shutdown failed", "error", err)
 
 		if closeErr := s.httpServer.Close(); closeErr != nil {
-			s.logger.Error("Forced close failed", sl.Err(closeErr))
+			s.logger.Error("Forced close failed", "error", closeErr)
 		}
 		return
 	}

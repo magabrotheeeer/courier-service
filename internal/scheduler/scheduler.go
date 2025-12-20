@@ -2,11 +2,9 @@ package scheduler
 
 import (
 	"context"
-	"log/slog"
 	"time"
 
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/logger"
-	"github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/sl"
 )
 
 type Scheduler struct {
@@ -44,11 +42,11 @@ func (s *Scheduler) Start(ctx context.Context) {
 func (s *Scheduler) run(ctx context.Context) {
 	n, err := s.ds.ChangeStatusCourier(ctx)
 	if err != nil {
-		s.logger.Warn("scheduler: ", sl.Err(err))
+		s.logger.Warn("scheduler: ", "error", err)
 		return
 	}
 	if n > 0 {
-		s.logger.Info("scheduler: affected rows ", slog.Any("rows", n))
+		s.logger.Info("scheduler: affected rows ", "rown", n)
 	}
 	s.logger.Info("work is done")
 }

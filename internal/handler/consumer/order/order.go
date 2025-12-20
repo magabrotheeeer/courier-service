@@ -2,11 +2,9 @@ package orderconsumer
 
 import (
 	"encoding/json"
-	"log/slog"
 
 	dtoorder "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/consumer/dto/order"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/logger"
-	"github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/sl"
 	"github.com/IBM/sarama"
 )
 
@@ -36,19 +34,19 @@ func (oh *OrderHandler) ConsumeClaim(sess sarama.ConsumerGroupSession, claim sar
 
 		var req dtoorder.OrderRequest
 		if err := json.Unmarshal(dtoMsg.Value, &req); err != nil {
-			oh.log.Warn("order status changed: unmarshal", sl.Err(err))
+			oh.log.Warn("order status changed: unmarshal", "error", err)
 			sess.MarkMessage(dtoMsg, "")
 			continue
 		}
 
 		if !isValidStatus(req.Status) {
-			oh.log.Warn("order status changed: unsupported status", slog.Any("status", req.Status))
+			oh.log.Warn("order status changed: unsupported status", "status", req.Status)
 			sess.MarkMessage(dtoMsg, "")
 			continue
 		}
 
 		if err := oh.ocu.Process(ctx, *dtoorder.ToDomainOrder(req)); err != nil {
-			oh.log.Warn("order status changed: process", sl.Err(err))
+			oh.log.Warn("order status changed: process", "error", err)
 			continue
 		}
 

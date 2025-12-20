@@ -11,7 +11,6 @@ import (
 	orderconsumer "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/consumer/order"
 	ocu "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/usecase/order/consumer"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/kafka"
-	"github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/sl"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/proto"
 	"github.com/IBM/sarama"
 	"google.golang.org/grpc"
@@ -37,10 +36,15 @@ func main() {
 	client := proto.NewOrdersServiceClient(conn)
 	ogw := ordergrpc.New(client)
 
-	configKafka := kafka.Init()
-	kafkaClient, err := sarama.NewConsumerGroup([]string{"kafka:" + c.Cfg.Kafka.KafkaClientPort}, c.Cfg.Kafka.GroupID, configKafka)
+	configKafka, err := kafka.Init(c.Cfg.Kafka)
 	if err != nil {
-		c.Log.Error("failed to init kafka", sl.Err(err))
+		c.Log.Error("kafka config", "error", err)
+		os.Exit(1)
+	}
+	kafkaClient, err := sarama.NewConsumerGroup(
+		[]string{"kafka:" + c.Cfg.Kafka.KafkaClientPort}, c.Cfg.Kafka.GroupID, configKafka)
+	if err != nil {
+		c.Log.Error("failed to init kafka", "error", err)
 		os.Exit(1)
 	}
 	defer kafkaClient.Close()
@@ -52,7 +56,7 @@ func main() {
 
 	for ctx.Err() == nil {
 		if err := kafkaClient.Consume(ctx, []string{c.Cfg.Kafka.TopicName}, h); err != nil {
-			c.Log.Warn("kafka consume", sl.Err(err))
+			c.Log.Warn("kafka consume", "error", err)
 		}
 	}
 	c.Log.Info("worker stopped")

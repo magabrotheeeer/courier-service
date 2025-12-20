@@ -27,7 +27,12 @@ type DBConfig struct {
 type KafkaConfig struct {
 	KafkaClientPort string `env:"KAFKA_CLIENT_PORT" env-required:"true"`
 	TopicName       string `env:"TOPIC_NAME"        env-required:"true"`
-	GroupID         string `env:"GROUP_ID"          env-default:"my-group-id"`         
+	GroupID         string `env:"GROUP_ID"          env-default:"my-group-id"`
+
+	Version            string        `env:"KAFKA_VERSION" env-default:"2.1.0"`
+	OffsetsInitial     string        `env:"KAFKA_OFFSETS_INITIAL" env-default:"oldest"`
+	AutoCommitEnabled  bool          `env:"KAFKA_AUTOCOMMIT_ENABLED" env-default:"true"`
+	AutoCommitInterval time.Duration `env:"KAFKA_AUTOCOMMIT_INTERVAL" env-default:"1s"`
 }
 
 type Config struct {

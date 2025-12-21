@@ -1,3 +1,4 @@
+//go:generate mockgen -source=contract.go -destination=contract_mock.go -package=ordergrpcusecase
 package ordergrpcusecase
 
 import (

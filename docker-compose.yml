@@ -1,4 +1,35 @@
 services:
+  service-courier:
+    build:
+      context: .
+      dockerfile: cmd/service/Dockerfile
+    ports:
+      - "${COURIER_PORT}:${PORT}"
+    env_file:
+      - .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
+    networks:
+      - infrastructure_default
+
+  service-courier-worker:
+    build:
+      context: .
+      dockerfile: cmd/service/Dockerfile
+    entrypoint: ["/service-courier-worker"]
+    env_file:
+      - .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
+    networks:
+      - infrastructure_default
+
   postgres:
     image: postgres:15 # Официальный образ PostgreSQL
     container_name: my-postgres # Имя контейнера
@@ -17,6 +48,8 @@ services:
       timeout: 3s
       retries: 10
       start_period: 5s
+    networks:
+      - infrastructure_default
 
   migrator:
     image: golang:1.25-alpine
@@ -37,6 +70,38 @@ services:
         go run github.com/pressly/goose/v3/cmd/goose@v3.26.0
         -dir ./migrations up
     restart: "no"
+    networks:
+      - infrastructure_default
+
+  prometheus:
+    image: prom/prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - "./prometheus.yml:/etc/prometheus/prometheus.yml"
+      - "prometheus-data:/prometheus"
+    networks:
+      - infrastructure_default
+    depends_on:
+      - service-courier
+
+  grafana:
+    image: grafana/grafana
+    ports:
+      - "3000:3000"
+    volumes:
+      - "grafana-data:/var/lib/grafana"
+    networks:
+      - infrastructure_default
+    depends_on:
+      - prometheus
 
 volumes:
-  pgdata: # Объявление Named Volume
+  pgdata:
+  prometheus-data:
+  grafana-data:
+
+networks:
+  infrastructure_default:
+    external: true
+    name: infrastructure_default

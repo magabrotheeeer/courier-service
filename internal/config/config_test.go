@@ -1,98 +1,203 @@
 package config
 
 import (
-	"strings"
+	"os"
+	"sync"
 	"testing"
-	"time"
 
-	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func setBaseDBEnv(t *testing.T) {
+var processMu sync.Mutex
+
+type envVar struct {
+	key string
+	val *string
+}
+
+func sptr(s string) *string { return &s }
+
+func withProcessIsolation(t *testing.T, vars []envVar, fn func()) {
 	t.Helper()
-	t.Setenv("POSTGRES_HOST", "localhost")
-	t.Setenv("POSTGRES_PORT", "5432")
-	t.Setenv("POSTGRES_USER", "user")
-	t.Setenv("POSTGRES_PASSWORD", "pass")
-	t.Setenv("POSTGRES_DB", "db")
-	t.Setenv("POSTGRES_SSLMODE", "disable")
+
+	processMu.Lock()
+	defer processMu.Unlock()
+
+	wd, err := os.Getwd()
+	require.NoError(t, err)
+
+	tmp := t.TempDir()
+	require.NoError(t, os.Chdir(tmp))
+	defer func() { _ = os.Chdir(wd) }()
+
+	type prev struct {
+		val string
+		ok  bool
+	}
+	prevs := make(map[string]prev, len(vars))
+
+	for _, v := range vars {
+		old, ok := os.LookupEnv(v.key)
+		prevs[v.key] = prev{val: old, ok: ok}
+
+		if v.val == nil {
+			require.NoError(t, os.Unsetenv(v.key))
+			continue
+		}
+		require.NoError(t, os.Setenv(v.key, *v.val))
+	}
+
+	defer func() {
+		for k, p := range prevs {
+			if !p.ok {
+				_ = os.Unsetenv(k)
+				continue
+			}
+			_ = os.Setenv(k, p.val)
+		}
+	}()
+
+	fn()
 }
 
-func TestMustLoad_Success(t *testing.T) {
-	t.Setenv("PORT", "9090")
-	t.Setenv("LOG_LEVEL", "info")
-	t.Setenv("SCHEDULER_INTERVAL", "10s")
-	setBaseDBEnv(t)
+func TestMustLoad(t *testing.T) {
+	t.Parallel()
 
-	cfg, err := MustLoad()
-	require.NoError(t, err, "MustLoad() unexpected error")
-
-	assert.Equal(t, 9090, cfg.Port)
-	assert.Equal(t, "info", cfg.LogLevel)
-
-	assert.Equal(t, "localhost", cfg.DB.Host)
-	assert.Equal(t, 5432, cfg.DB.Port)
-	assert.Equal(t, "user", cfg.DB.User)
-	assert.Equal(t, "pass", cfg.DB.Password)
-	assert.Equal(t, "db", cfg.DB.Name)
-	assert.Equal(t, "disable", cfg.DB.SSLMode)
-
-	assert.Equal(t, int32(10), cfg.DB.Pool.MaxConns)
-	assert.Equal(t, int32(1), cfg.DB.Pool.MinConns)
-	assert.Equal(t, time.Hour, cfg.DB.Pool.MaxConnLifetime)
-
-	assert.Equal(t, 10*time.Second, cfg.SchedulerInterval)
-}
-
-func TestMustLoad_ValidationError_PortOutOfRange(t *testing.T) {
-	t.Setenv("PORT", "70000") // > 65535
-	t.Setenv("LOG_LEVEL", "debug")
-	setBaseDBEnv(t)
-
-	_, err := MustLoad()
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "validate env")
-}
-
-func TestMustLoad_ValidationError_SSLMode(t *testing.T) {
-	t.Setenv("PORT", "8080")
-	t.Setenv("LOG_LEVEL", "debug")
-	setBaseDBEnv(t)
-	t.Setenv("POSTGRES_SSLMODE", "bogus")
-
-	_, err := MustLoad()
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "validate env")
-}
-
-func TestMustLoad_MissingRequired(t *testing.T) {
-	t.Setenv("PORT", "8080")
-	t.Setenv("LOG_LEVEL", "debug")
-	t.Setenv("POSTGRES_HOST", "localhost")
-	t.Setenv("POSTGRES_PORT", "5432")
-	// нет USER
-	t.Setenv("POSTGRES_PASSWORD", "pass")
-	t.Setenv("POSTGRES_DB", "db")
-	t.Setenv("POSTGRES_SSLMODE", "disable")
-
-	_, err := MustLoad()
-	require.Error(t, err)
-	assert.True(t, strings.Contains(err.Error(), "read env"))
-}
-
-func TestDSN(t *testing.T) {
-	cfg := &Config{
-		DB: DBConfig{
-			Host:     "h",
-			Port:     5433,
-			User:     "u",
-			Password: "p",
-			Name:     "namedb",
-			SSLMode:  "disable",
+	tests := []struct {
+		name     string
+		vars     []envVar
+		withEnv  bool
+		check    func(t *testing.T, cfg *Config)
+		wantErr  string
+	}{
+		{
+			name: "ok defaults",
+			vars: []envVar{
+				{"POSTGRES_HOST", sptr("localhost")},
+				{"POSTGRES_USER", sptr("u")},
+				{"POSTGRES_PASSWORD", sptr("p")},
+				{"POSTGRES_DB", sptr("db")},
+				{"KAFKA_CLIENT_PORT", sptr("kafka:9092")},
+				{"TOPIC_NAME", sptr("topic")},
+			},
+			check: func(t *testing.T, cfg *Config) {
+				require.Equal(t, 8080, cfg.Port)
+				require.Equal(t, "postgres://u:p@localhost:5432/db?sslmode=disable", cfg.DSN())
+			},
+		},
+		{
+			name: "read env error (bad port)",
+			vars: []envVar{
+				{"POSTGRES_HOST", sptr("localhost")},
+				{"POSTGRES_USER", sptr("u")},
+				{"POSTGRES_PASSWORD", sptr("p")},
+				{"POSTGRES_DB", sptr("db")},
+				{"KAFKA_CLIENT_PORT", sptr("kafka:9092")},
+				{"TOPIC_NAME", sptr("topic")},
+				{"POSTGRES_PORT", sptr("nope")},
+			},
+			wantErr: "read env:",
+		},
+		{
+			name: "validate error (port range)",
+			vars: []envVar{
+				{"POSTGRES_HOST", sptr("localhost")},
+				{"POSTGRES_USER", sptr("u")},
+				{"POSTGRES_PASSWORD", sptr("p")},
+				{"POSTGRES_DB", sptr("db")},
+				{"KAFKA_CLIENT_PORT", sptr("kafka:9092")},
+				{"TOPIC_NAME", sptr("topic")},
+				{"PORT", sptr("70000")},
+			},
+			wantErr: "validate env:",
+		},
+		{
+			name: "dotenv explicit override",
+			vars: []envVar{
+				{"POSTGRES_HOST", sptr("localhost")},
+				{"POSTGRES_USER", sptr("u")},
+				{"POSTGRES_PASSWORD", sptr("p")},
+				{"POSTGRES_DB", sptr("db")},
+				{"KAFKA_CLIENT_PORT", sptr("kafka:9092")},
+				{"TOPIC_NAME", sptr("topic")},
+			},
+			withEnv: true,
+			check: func(t *testing.T, cfg *Config) {
+				require.Equal(t, 9999, cfg.Port)
+			},
 		},
 	}
 
-	got := cfg.DSN()
-	assert.Equal(t, "postgres://u:p@h:5433/namedb?sslmode=disable", got)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			withProcessIsolation(t, tt.vars, func() {
+				if tt.withEnv {
+					_ = os.WriteFile(".env", []byte("PORT=9999\n"), 0o600)
+				} else {
+					_ = os.Remove(".env")
+				}
+
+				cfg, err := MustLoad()
+				if tt.wantErr != "" {
+					require.Error(t, err)
+					require.Contains(t, err.Error(), tt.wantErr)
+					require.Nil(t, cfg)
+					return
+				}
+				require.NoError(t, err)
+				require.NotNil(t, cfg)
+				if tt.check != nil {
+					tt.check(t, cfg)
+				}
+			})
+		})
+	}
+}
+
+
+func TestConfig_DSN(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		cfg  Config
+		want string
+	}{
+		{
+			name: "basic",
+			cfg: Config{
+				DB: DBConfig{
+					Host:     "h",
+					Port:     5432,
+					User:     "u",
+					Password: "p",
+					Name:     "db",
+					SSLMode:  "disable",
+				},
+			},
+			want: "postgres://u:p@h:5432/db?sslmode=disable",
+		},
+		{
+			name: "ssl verify-full",
+			cfg: Config{
+				DB: DBConfig{
+					Host:     "db.local",
+					Port:     5433,
+					User:     "user",
+					Password: "pass",
+					Name:     "name",
+					SSLMode:  "verify-full",
+				},
+			},
+			want: "postgres://user:pass@db.local:5433/name?sslmode=verify-full",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			require.Equal(t, tt.want, tt.cfg.DSN())
+		})
+	}
 }

@@ -143,3 +143,26 @@ func (dr *DeliveryRepository) SetCouriersAvailableByIDs(ctx context.Context, ids
 
 	return tag.RowsAffected(), nil
 }
+
+func (dr *DeliveryRepository) FindCourierIDByOrderID(ctx context.Context, orderID string) (int64, error) {
+	q := dr.sb.
+		Select("courier_id").
+		From("delivery").
+		Where(sq.Eq{"order_id": orderID})
+
+	sql, args, err := q.ToSql()
+	if err != nil {
+		return 0, err
+	}
+
+	var courierID int64
+	err = dr.txm.QueryRow(ctx, sql, args...).Scan(&courierID)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return 0, fmt.Errorf("%w", errs.ErrNotFound)
+	case err != nil:
+		return 0, err
+	default:
+		return courierID, nil
+	}
+}

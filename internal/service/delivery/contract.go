@@ -14,6 +14,7 @@ type deliveryRepository interface {
 	FindDeliveryByOrderID(ctx context.Context, orderID string) (*models.Delivery, error)
 	FindExpiredBusyCouriers(ctx context.Context, now time.Time) ([]int64, error)
 	SetCouriersAvailableByIDs(ctx context.Context, ids []int64, now time.Time) (int64, error)
+	FindCourierIDByOrderID(ctx context.Context, orderID string) (int64, error)
 }
 
 type tx interface {

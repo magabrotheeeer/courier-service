@@ -1,13 +1,6 @@
 # Service-Courier
 ## Быстрый запуск
 
-0) Предусловия:
-- Docker + Docker Compose
-
-- Go (для запуска сервиса локально)
-
-- (опц.) Task (go install github.com/go-task/task/v3/cmd/task@latest)
-
 1) Клонирование:
 ```bash
 git clone <repo-url>
@@ -19,23 +12,9 @@ cd course-go-avito-magabrotheeeer
 cp .env.example .env
 ```
 
-### Вариант с Taskfile
-3) Поднять Postgres и накатить миграции:
+3) Запуск:
 ```bash
-task app:up
-```
-### Вариант без Taskfile
-3) Поднять Postgres и накатить миграции:
-```bash
-docker compose up -d postgres migrator
-# или просто
-docker compose up -d
-```
-4) Запустить сервис
-```bash
-go run ./cmd/service-courier/main.go
-# или переопределить порт флагом (имеет приоритет над .env)
-go run ./cmd/service-courier/main.go --port 1111
+docker compose up
 ```
 
 ## Запуск тестов

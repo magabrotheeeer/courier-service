@@ -121,3 +121,23 @@ func (ds *DeliveryService) ChangeStatusCourier(ctx context.Context) (int64, erro
 
 	return res, nil
 }
+
+func (ds *DeliveryService) DeliveryComplete(ctx context.Context, orderID string) (error) {
+	now := time.Now().UTC()	
+	err := ds.txm.Do(ctx, func(ctx context.Context) error {
+		id, err := ds.dr.FindCourierIDByOrderID(ctx, orderID)
+		if err != nil {
+			return err
+		}
+		_, err = ds.dr.SetCouriersAvailableByIDs(ctx, []int64{id}, now)
+		if err != nil {
+			return err
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	return nil
+}
+

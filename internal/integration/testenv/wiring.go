@@ -8,10 +8,12 @@ import (
 	"log/slog"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/prometheus/client_golang/prometheus"
 
-	courierhandler "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/courier"
-	deliveryhandler "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/delivery"
-	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/routes"
+	courierhandler "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/http/courier"
+	deliveryhandler "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/http/delivery"
+	routeshttp "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/http/routes"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/metrics"
 	courierrepo "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/repository/courier"
 	deliveryrepo "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/repository/delivery"
 	couriersvc "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/service/courier"
@@ -25,8 +27,8 @@ type App struct {
 
 func Wire(pg *PG) (*App, error) {
 	logger := slog.New(slog.NewTextHandler(io.Discard, &slog.HandlerOptions{Level: slog.LevelWarn}))
-
 	pool := pg.Pool
+	httpMetrics := metrics.NewHTTPMetrics(prometheus.DefaultRegisterer)
 
 	txm := tx.New(pool)
 
@@ -40,7 +42,7 @@ func Wire(pg *PG) (*App, error) {
 	ch := courierhandler.New(cs, logger)
 	dh := deliveryhandler.New(ds, logger)
 
-	r := routes.RegisterRoutes(ch, dh)
+	r := routeshttp.RegisterRoutes(ch, dh, logger, httpMetrics)
 
 	return &App{Router: r}, nil
 }

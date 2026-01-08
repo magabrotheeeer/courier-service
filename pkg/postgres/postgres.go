@@ -3,9 +3,9 @@ package postgres
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"time"
 
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/logger"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -15,7 +15,7 @@ type PoolOpts struct {
 	MaxConnLifetime time.Duration
 }
 
-func InitPool(ctx context.Context, dsn string, o PoolOpts, logger *slog.Logger) (*pgxpool.Pool, error) {
+func InitPool(ctx context.Context, dsn string, o PoolOpts, logger logger.Logger) (*pgxpool.Pool, error) {
 	cfg, err := pgxpool.ParseConfig(dsn)
 	if err != nil {
 		return nil, fmt.Errorf("parse pgxpool config: %w", err)
@@ -39,17 +39,17 @@ func InitPool(ctx context.Context, dsn string, o PoolOpts, logger *slog.Logger) 
 		pingErr = pool.Ping(ctx)
 		if pingErr == nil {
 			if i > 1 {
-				logger.Info("ping db: ok", slog.Int("attempt", i))
+				logger.Info("ping db: ok", "attempt", i)
 			}
 			return pool, nil
 		}
 
 		if i == attempts {
-			logger.Error("ping db", "err", pingErr, slog.Int("attempts", attempts))
+			logger.Error("ping db", "error", pingErr, "attempts", attempts)
 			return nil, fmt.Errorf("ping db after %d attempts: %w", attempts, pingErr)
 		}
 
-		logger.Warn("ping db: retry", "err", pingErr, slog.Int("attempt", i))
+		logger.Warn("ping db: retry", "error", pingErr, "attempt", i)
 
 		select {
 		case <-ctx.Done():

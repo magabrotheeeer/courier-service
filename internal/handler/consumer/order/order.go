@@ -1,0 +1,65 @@
+package orderconsumer
+
+import (
+	"encoding/json"
+
+	dtoorder "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/consumer/dto/order"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/logger"
+	"github.com/IBM/sarama"
+)
+
+type OrderHandler struct {
+	ocu orderConsumerUsecase
+	log logger.Logger
+}
+
+func New(ocu orderConsumerUsecase, log logger.Logger) *OrderHandler {
+	return &OrderHandler{
+		ocu: ocu,
+		log: log,
+	}
+}
+
+func (oh *OrderHandler) Setup(sarama.ConsumerGroupSession) error {
+	return nil
+}
+
+func (oh *OrderHandler) Cleanup(sarama.ConsumerGroupSession) error {
+	return nil
+}
+
+func (oh *OrderHandler) ConsumeClaim(sess sarama.ConsumerGroupSession, claim sarama.ConsumerGroupClaim) error {
+	for dtoMsg := range claim.Messages() {
+		ctx := sess.Context()
+
+		var req dtoorder.OrderRequest
+		if err := json.Unmarshal(dtoMsg.Value, &req); err != nil {
+			oh.log.Warn("order status changed: unmarshal", "error", err)
+			sess.MarkMessage(dtoMsg, "")
+			continue
+		}
+
+		if !isValidStatus(req.Status) {
+			oh.log.Warn("order status changed: unsupported status", "status", req.Status)
+			sess.MarkMessage(dtoMsg, "")
+			continue
+		}
+
+		if err := oh.ocu.Process(ctx, *dtoorder.ToDomainOrder(req)); err != nil {
+			oh.log.Warn("order status changed: process", "error", err)
+			continue
+		}
+
+		sess.MarkMessage(dtoMsg, "")
+	}
+	return nil
+}
+
+func isValidStatus(s string) bool {
+	switch s {
+	case "canceled", "completed", "created":
+		return true
+	default:
+		return false
+	}
+}

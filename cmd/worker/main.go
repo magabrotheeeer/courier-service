@@ -34,7 +34,8 @@ func main() {
 	defer conn.Close()
 
 	client := proto.NewOrdersServiceClient(conn)
-	ogw := ordergrpc.New(client)
+	og := ordergrpc.New(client)
+	ogw := ordergrpc.NewWithRetry(og, c.HM)
 
 	configKafka, err := kafka.Init(c.Cfg.Kafka)
 	if err != nil {
@@ -52,7 +53,6 @@ func main() {
 	factory := ocu.NewFactory(c.DS)
 	uc := ocu.New(factory, ogw)
 	h := orderconsumer.New(uc, c.Log)
-
 
 	for ctx.Err() == nil {
 		if err := kafkaClient.Consume(ctx, []string{c.Cfg.Kafka.TopicName}, h); err != nil {

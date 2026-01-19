@@ -7,13 +7,15 @@ import (
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/http/middleware"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/lib/logger"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/metrics"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/rlimiter"
 	"github.com/go-chi/chi/v5"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
-func RegisterRoutes(ch *courierhandler.CourierHandler, dh *deliveryhandler.DeliveryHandler, log logger.Logger, m *metrics.HTTPMetrics) *chi.Mux {
+func RegisterRoutes(ch *courierhandler.CourierHandler, dh *deliveryhandler.DeliveryHandler, log logger.Logger, m *metrics.HTTPMetrics, rl *rlimiter.TokenBucket) *chi.Mux {
 	r := chi.NewRouter()
 
+	r.Use(middleware.RateLimiter(log, m, rl))
 	r.Use(middleware.MetricsAndLogging(log, m))
 	//General
 	r.Get("/ping", commonhttp.Ping)

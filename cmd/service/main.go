@@ -10,10 +10,9 @@ import (
 	courierhandler "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/http/courier"
 	deliveryhandler "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/http/delivery"
 	routeshttp "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/http/routes"
-	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/metrics"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/scheduler"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/server"
-	"github.com/prometheus/client_golang/prometheus"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/rlimiter"
 	"github.com/spf13/pflag"
 )
 
@@ -33,12 +32,13 @@ func main() {
 	if *portFlag != 0 {
 		c.Cfg.Port = *portFlag
 	}
-	httpMetrics := metrics.NewHTTPMetrics(prometheus.DefaultRegisterer)
+
+	rateLimiter := rlimiter.NewTokenBucket(5, 5)
 
 	ch := courierhandler.New(c.CS, c.Log)
 	dh := deliveryhandler.New(c.DS, c.Log)
 
-	router := routeshttp.RegisterRoutes(ch, dh, c.Log, httpMetrics)
+	router := routeshttp.RegisterRoutes(ch, dh, c.Log, c.HM, rateLimiter)
 	srv := server.New(strconv.Itoa(c.Cfg.Port), router, c.Log)
 
 	sc := scheduler.NewScheduler(c.DS, c.Log, c.Cfg.SchedulerInterval)

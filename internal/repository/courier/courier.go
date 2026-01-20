@@ -166,7 +166,7 @@ func (cr *CourierRepository) FindAvailableCourierWithMinCompleted(ctx context.Co
 	err = cr.txm.QueryRow(ctx, sql, args...).Scan(&id)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
-		return 0, fmt.Errorf("%w", errs.ErrConflict) 
+		return 0, fmt.Errorf("%w", errs.ErrConflict)
 	case err != nil:
 		return 0, err
 	default:

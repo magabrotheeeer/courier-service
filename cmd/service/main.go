@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"fmt"
+	"os"
 	"os/signal"
 	"strconv"
 	"syscall"
@@ -17,6 +19,13 @@ import (
 )
 
 func main() {
+	if err := run(); err != nil {
+		fmt.Fprintf(os.Stderr, "fatal: %v\n", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
@@ -25,7 +34,7 @@ func main() {
 
 	c, err := app.Build(ctx)
 	if err != nil {
-		panic("app build: " + err.Error())
+		return fmt.Errorf("app build: %w", err)
 	}
 	defer c.Pool.Close()
 
@@ -45,6 +54,11 @@ func main() {
 	go sc.Start(ctx)
 
 	go srv.Start()
+
 	<-ctx.Done()
+
 	srv.Shutdown(c.Cfg.ShutdownTimeout)
+	c.Log.Info("http server gracefully stopped")
+
+	return nil
 }

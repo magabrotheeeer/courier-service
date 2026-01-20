@@ -10,7 +10,7 @@ import (
 type deliveryService interface {
 	DeliveryAssign(ctx context.Context, orderID string) (*models.Delivery, error)
 	DeliveryUnassign(ctx context.Context, orderID string) (*models.Delivery, error)
-	DeliveryComplete(ctx context.Context, orderID string) (error)
+	DeliveryComplete(ctx context.Context, orderID string) error
 }
 
 type processStatusFactory interface {

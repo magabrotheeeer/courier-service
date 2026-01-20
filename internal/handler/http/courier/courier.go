@@ -36,7 +36,9 @@ func (ch *CourierHandler) GetCourier(w http.ResponseWriter, r *http.Request) {
 	}
 
 	ch.logger.Info("get courier: ok", "id", id)
-	response.WriteData(w, http.StatusOK, dtocourier.ToCourierResponseList(*res))
+	if err = response.WriteData(w, http.StatusOK, dtocourier.ToCourierResponseList(*res)); err != nil {
+		ch.logger.Warn("error", err)
+	}
 }
 
 func (ch *CourierHandler) ListCouriers(w http.ResponseWriter, r *http.Request) {
@@ -53,7 +55,9 @@ func (ch *CourierHandler) ListCouriers(w http.ResponseWriter, r *http.Request) {
 	}
 
 	ch.logger.Info("list couriers: ok", "count", len(out))
-	response.WriteData(w, http.StatusOK, out)
+	if err = response.WriteData(w, http.StatusOK, out); err != nil {
+		ch.logger.Warn("error", err)
+	}
 }
 
 func (ch *CourierHandler) CreateCourier(w http.ResponseWriter, r *http.Request) {
@@ -72,7 +76,9 @@ func (ch *CourierHandler) CreateCourier(w http.ResponseWriter, r *http.Request) 
 	}
 
 	ch.logger.Info("create courier: ok", "id", id)
-	response.WriteText(w, http.StatusCreated, "id", id)
+	if err = response.WriteText(w, http.StatusCreated, "id", id); err != nil {
+		ch.logger.Warn("err", err)
+	}
 }
 
 func (ch *CourierHandler) UpdateCourier(w http.ResponseWriter, r *http.Request) {

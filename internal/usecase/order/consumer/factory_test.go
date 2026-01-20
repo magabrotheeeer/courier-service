@@ -18,8 +18,8 @@ func TestProcessStatusFactory_For(t *testing.T) {
 	f := NewFactory(ds)
 
 	tests := []struct {
-		name   string
-		status models.OrderStatus
+		name    string
+		status  models.OrderStatus
 		wantNil bool
 	}{
 		{"created -> handler exists", models.OrderStatusCreated, false},
@@ -42,9 +42,9 @@ func TestProcessStatusFactory_For(t *testing.T) {
 
 func TestChangeStatusHandlers_Process(t *testing.T) {
 	type tc struct {
-		name   string
-		status models.OrderStatus
-		setup  func(ds *MockdeliveryService)
+		name    string
+		status  models.OrderStatus
+		setup   func(ds *MockdeliveryService)
 		wantErr bool
 	}
 

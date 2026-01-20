@@ -64,11 +64,11 @@ func TestMustLoad(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name     string
-		vars     []envVar
-		withEnv  bool
-		check    func(t *testing.T, cfg *Config)
-		wantErr  string
+		name    string
+		vars    []envVar
+		withEnv bool
+		check   func(t *testing.T, cfg *Config)
+		wantErr string
 	}{
 		{
 			name: "ok defaults",
@@ -154,7 +154,6 @@ func TestMustLoad(t *testing.T) {
 		})
 	}
 }
-
 
 func TestConfig_DSN(t *testing.T) {
 	t.Parallel()

@@ -58,7 +58,10 @@ func TestServer_Start_PortInUse_LogsErrorAndReturns(t *testing.T) {
 
 	ln, err := net.Listen("tcp", ":0")
 	require.NoError(t, err, "listen :0 failed")
-	defer ln.Close()
+	defer func() {
+		err := ln.Close()
+		require.NoError(t, err)
+	}()
 
 	port := strconv.Itoa(ln.Addr().(*net.TCPAddr).Port)
 

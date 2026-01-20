@@ -1,4 +1,3 @@
-
 package courierservice
 
 import (
@@ -34,7 +33,6 @@ func makeDeps(t *testing.T) deps {
 		txm: NewMocktx(ctrl),
 	}
 }
-
 
 func TestCourierService_GetCourier_Table(t *testing.T) {
 	t.Parallel()
@@ -208,8 +206,6 @@ func TestCourierService_ListCouriers_Table(t *testing.T) {
 	}
 }
 
-
-
 func TestCourierService_CreateCourier_Table(t *testing.T) {
 	t.Parallel()
 
@@ -312,9 +308,6 @@ func TestCourierService_CreateCourier_Table(t *testing.T) {
 	}
 }
 
-
-
-
 func TestCourierService_UpdateCourier_Table(t *testing.T) {
 	t.Parallel()
 
@@ -407,4 +400,3 @@ func TestCourierService_UpdateCourier_Table(t *testing.T) {
 		})
 	}
 }
-

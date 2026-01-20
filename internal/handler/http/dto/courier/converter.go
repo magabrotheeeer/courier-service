@@ -33,10 +33,10 @@ func ToCourierUpdate(d CourierUpdate) *models.CourierUpdate {
 
 func ToCourierResponse(m models.Courier) *CourierResponse {
 	return &CourierResponse{
-		ID:        m.ID,
-		Name:      m.Name,
-		Phone:     m.Phone,
-		Status:    string(m.Status),
+		ID:     m.ID,
+		Name:   m.Name,
+		Phone:  m.Phone,
+		Status: string(m.Status),
 	}
 }
 

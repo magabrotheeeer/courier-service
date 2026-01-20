@@ -17,21 +17,21 @@ func RegisterRoutes(ch *courierhandler.CourierHandler, dh *deliveryhandler.Deliv
 
 	r.Use(middleware.RateLimiter(log, m, rl))
 	r.Use(middleware.MetricsAndLogging(log, m))
-	//General
+	// General
 	r.Get("/ping", commonhttp.Ping)
 	r.Head("/healthcheck", commonhttp.HealthCheck)
 
-	//Courier
+	// Courier
 	r.Get("/courier/{id}", ch.GetCourier)
 	r.Get("/couriers", ch.ListCouriers)
 	r.Post("/courier", ch.CreateCourier)
 	r.Put("/courier", ch.UpdateCourier)
 
-	//Delivery
+	// Delivery
 	r.Post("/delivery/assign", dh.DeliveryAssign)
 	r.Post("/delivery/unassign", dh.DeliveryUnassign)
 
-	//Metrics
+	// Metrics
 	r.Get("/metrics", promhttp.Handler().ServeHTTP)
 
 	return r

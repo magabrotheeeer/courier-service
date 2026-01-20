@@ -17,6 +17,6 @@ func toDomainOrder(o *proto.Order) models.Order {
 	return models.Order{
 		OrderID:   o.GetId(),
 		CreatedAt: o.GetCreatedAt().AsTime(),
-		Status: models.OrderStatus(o.GetStatus()),
+		Status:    models.OrderStatus(o.GetStatus()),
 	}
 }

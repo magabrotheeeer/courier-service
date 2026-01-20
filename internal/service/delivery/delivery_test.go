@@ -520,4 +520,3 @@ func TestDeliveryService_ChangeStatusCourier_Table(t *testing.T) {
 		})
 	}
 }
-

@@ -87,11 +87,15 @@ func (dr *DeliveryRepository) FindDeliveryByOrderID(ctx context.Context, orderID
 func (dr *DeliveryRepository) FindExpiredBusyCouriers(ctx context.Context, now time.Time) ([]int64, error) {
 
 	q := dr.sb.
-		Select("DISTINCT c.id").
+		Select("c.id").
 		From("couriers AS c").
-		Join("delivery AS d ON d.courier_id = c.id").
-		Where("d.deadline < ?", now).
-		Where("c.status = ?", models.StatusBusy)
+		Where("c.status = ?", models.StatusBusy).
+		Where(
+			sq.Expr(
+				"EXISTS (SELECT 1 FROM delivery d WHERE d.courier_id = c.id AND d.deadline < ?)",
+				now,
+			),
+		)
 
 	sql, args, err := q.ToSql()
 	if err != nil {

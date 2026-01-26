@@ -12,6 +12,7 @@ import (
 	courierhandler "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/http/courier"
 	deliveryhandler "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/http/delivery"
 	routeshttp "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/handler/http/routes"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/observability"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/scheduler"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/server"
 	"github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/rlimiter"
@@ -41,8 +42,23 @@ func run() error {
 	if *portFlag != 0 {
 		c.Cfg.Port = *portFlag
 	}
+	pprofShutdown, err := observability.StartPprofServer(observability.PprofConfig{
+		Enabled:   c.Cfg.Pprof.Enabled,
+		Addr:      c.Cfg.Pprof.Addr,
+		LocalOnly: c.Cfg.Pprof.LocalOnly,
+		User:      c.Cfg.Pprof.User,
+		Pass:      c.Cfg.Pprof.Pass,
+	})
+	if err != nil {
+		return fmt.Errorf("pprof init: %w", err)
+	}
+	defer func() {
+		ctx, cancel := context.WithTimeout(context.Background(), c.Cfg.ShutdownTimeout)
+		defer cancel()
+		_ = pprofShutdown(ctx)
+	}()
 
-	rateLimiter := rlimiter.NewTokenBucket(5, 5)
+	rateLimiter := rlimiter.NewTokenBucket(c.Cfg.RateLimiter.Capacity, c.Cfg.RateLimiter.Refill)
 
 	ch := courierhandler.New(c.CS, c.Log)
 	dh := deliveryhandler.New(c.DS, c.Log)

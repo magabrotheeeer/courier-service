@@ -63,6 +63,17 @@ func withProcessIsolation(t *testing.T, vars []envVar, fn func()) {
 func TestMustLoad(t *testing.T) {
 	t.Parallel()
 
+	baseVars := []envVar{
+		{"POSTGRES_HOST", sptr("localhost")},
+		{"POSTGRES_USER", sptr("u")},
+		{"POSTGRES_PASSWORD", sptr("p")},
+		{"POSTGRES_DB", sptr("db")},
+		{"KAFKA_CLIENT_PORT", sptr("kafka:9092")},
+		{"TOPIC_NAME", sptr("topic")},
+		{"RATE_LIMITER_REFILL", sptr("1")},
+		{"RATE_LIMITER_CAPACITY", sptr("10")},
+	}
+
 	tests := []struct {
 		name    string
 		vars    []envVar
@@ -72,58 +83,71 @@ func TestMustLoad(t *testing.T) {
 	}{
 		{
 			name: "ok defaults",
-			vars: []envVar{
-				{"POSTGRES_HOST", sptr("localhost")},
-				{"POSTGRES_USER", sptr("u")},
-				{"POSTGRES_PASSWORD", sptr("p")},
-				{"POSTGRES_DB", sptr("db")},
-				{"KAFKA_CLIENT_PORT", sptr("kafka:9092")},
-				{"TOPIC_NAME", sptr("topic")},
-			},
+			vars: baseVars,
 			check: func(t *testing.T, cfg *Config) {
 				require.Equal(t, 8080, cfg.Port)
 				require.Equal(t, "postgres://u:p@localhost:5432/db?sslmode=disable", cfg.DSN())
+
+				require.False(t, cfg.Pprof.Enabled)
+				require.Equal(t, "127.0.0.1:6060", cfg.Pprof.Addr)
+				require.True(t, cfg.Pprof.LocalOnly)
+				require.Empty(t, cfg.Pprof.User)
+				require.Empty(t, cfg.Pprof.Pass)
 			},
 		},
 		{
 			name: "read env error (bad port)",
-			vars: []envVar{
-				{"POSTGRES_HOST", sptr("localhost")},
-				{"POSTGRES_USER", sptr("u")},
-				{"POSTGRES_PASSWORD", sptr("p")},
-				{"POSTGRES_DB", sptr("db")},
-				{"KAFKA_CLIENT_PORT", sptr("kafka:9092")},
-				{"TOPIC_NAME", sptr("topic")},
-				{"POSTGRES_PORT", sptr("nope")},
-			},
+			vars: append([]envVar{}, append(baseVars,
+				envVar{"POSTGRES_PORT", sptr("nope")},
+			)...),
 			wantErr: "read env:",
 		},
 		{
 			name: "validate error (port range)",
-			vars: []envVar{
-				{"POSTGRES_HOST", sptr("localhost")},
-				{"POSTGRES_USER", sptr("u")},
-				{"POSTGRES_PASSWORD", sptr("p")},
-				{"POSTGRES_DB", sptr("db")},
-				{"KAFKA_CLIENT_PORT", sptr("kafka:9092")},
-				{"TOPIC_NAME", sptr("topic")},
-				{"PORT", sptr("70000")},
-			},
+			vars: append([]envVar{}, append(baseVars,
+				envVar{"PORT", sptr("70000")},
+			)...),
 			wantErr: "validate env:",
 		},
 		{
-			name: "dotenv explicit override",
-			vars: []envVar{
-				{"POSTGRES_HOST", sptr("localhost")},
-				{"POSTGRES_USER", sptr("u")},
-				{"POSTGRES_PASSWORD", sptr("p")},
-				{"POSTGRES_DB", sptr("db")},
-				{"KAFKA_CLIENT_PORT", sptr("kafka:9092")},
-				{"TOPIC_NAME", sptr("topic")},
-			},
+			name:    "dotenv explicit override",
+			vars:    baseVars,
 			withEnv: true,
 			check: func(t *testing.T, cfg *Config) {
 				require.Equal(t, 9999, cfg.Port)
+			},
+		},
+		{
+			name: "validate error (pprof bad addr)",
+			vars: append([]envVar{}, append(baseVars,
+				envVar{"PPROF_ADDR", sptr("bad_addr")},
+			)...),
+			wantErr: "validate env:",
+		},
+		{
+			name: "validate error (pprof exposed without creds)",
+			vars: append([]envVar{}, append(baseVars,
+				envVar{"PPROF_ENABLED", sptr("true")},
+				envVar{"PPROF_LOCAL_ONLY", sptr("false")},
+				// intentionally no PPROF_USER/PPROF_PASS
+			)...),
+			wantErr: "validate env:",
+		},
+		{
+			name: "ok (pprof exposed with creds)",
+			vars: append([]envVar{}, append(baseVars,
+				envVar{"PPROF_ENABLED", sptr("true")},
+				envVar{"PPROF_LOCAL_ONLY", sptr("false")},
+				envVar{"PPROF_ADDR", sptr("0.0.0.0:6060")},
+				envVar{"PPROF_USER", sptr("admin")},
+				envVar{"PPROF_PASS", sptr("secret")},
+			)...),
+			check: func(t *testing.T, cfg *Config) {
+				require.True(t, cfg.Pprof.Enabled)
+				require.False(t, cfg.Pprof.LocalOnly)
+				require.Equal(t, "0.0.0.0:6060", cfg.Pprof.Addr)
+				require.Equal(t, "admin", cfg.Pprof.User)
+				require.Equal(t, "secret", cfg.Pprof.Pass)
 			},
 		},
 	}
@@ -145,6 +169,7 @@ func TestMustLoad(t *testing.T) {
 					require.Nil(t, cfg)
 					return
 				}
+
 				require.NoError(t, err)
 				require.NotNil(t, cfg)
 				if tt.check != nil {

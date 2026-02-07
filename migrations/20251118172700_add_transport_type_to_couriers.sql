@@ -6,5 +6,5 @@ ADD COLUMN transport_type TEXT NOT NULL DEFAULT 'on_foot';
 
 -- +goose Down
 -- +goose StatementBegin
-DROP COLUMN transport_type;
+ALTER TABLE couriers DROP COLUMN transport_type;
 -- +goose StatementEnd

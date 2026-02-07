@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"os/signal"
 	"syscall"
@@ -18,46 +19,69 @@ import (
 )
 
 func main() {
+	if err := run(); err != nil {
+		fmt.Fprintf(os.Stderr, "worker error: %v\n", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
 	c, err := app.Build(ctx)
 	if err != nil {
-		panic("app build: " + err.Error())
+		return fmt.Errorf("app build: %w", err)
 	}
 	defer c.Pool.Close()
 
-	conn, err := grpc.NewClient(c.Cfg.GRPCAddress, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := grpc.NewClient(
+		c.Cfg.GRPCAddress,
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+	)
 	if err != nil {
-		panic("app build: " + err.Error())
+		return fmt.Errorf("grpc client: %w", err)
 	}
-	defer conn.Close()
+	defer func() {
+		if err := conn.Close(); err != nil {
+			c.Log.Error("failed to close grpc conn", "error", err)
+		}
+	}()
 
 	client := proto.NewOrdersServiceClient(conn)
-	ogw := ordergrpc.New(client)
+	og := ordergrpc.New(client)
 
 	configKafka, err := kafka.Init(c.Cfg.Kafka)
 	if err != nil {
 		c.Log.Error("kafka config", "error", err)
-		os.Exit(1)
+		return fmt.Errorf("kafka config: %w", err)
 	}
+
 	kafkaClient, err := sarama.NewConsumerGroup(
-		[]string{"kafka:" + c.Cfg.Kafka.KafkaClientPort}, c.Cfg.Kafka.GroupID, configKafka)
+		[]string{"kafka:" + c.Cfg.Kafka.KafkaClientPort},
+		c.Cfg.Kafka.GroupID,
+		configKafka,
+	)
 	if err != nil {
 		c.Log.Error("failed to init kafka", "error", err)
-		os.Exit(1)
+		return fmt.Errorf("init kafka consumer: %w", err)
 	}
-	defer kafkaClient.Close()
+	defer func() {
+		if err := kafkaClient.Close(); err != nil {
+			c.Log.Error("failed to close kafka consumer", "error", err)
+		}
+	}()
 
 	factory := ocu.NewFactory(c.DS)
-	uc := ocu.New(factory, ogw)
+	uc := ocu.New(factory, og)
 	h := orderconsumer.New(uc, c.Log)
-
 
 	for ctx.Err() == nil {
 		if err := kafkaClient.Consume(ctx, []string{c.Cfg.Kafka.TopicName}, h); err != nil {
 			c.Log.Warn("kafka consume", "error", err)
 		}
 	}
+
 	c.Log.Info("worker stopped")
+	return nil
 }

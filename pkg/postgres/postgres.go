@@ -32,7 +32,7 @@ func InitPool(ctx context.Context, dsn string, o PoolOpts, logger logger.Logger)
 	}
 
 	const attempts = 5
-	const delay    = 300 * time.Millisecond
+	const delay = 300 * time.Millisecond
 
 	var pingErr error
 	for i := 1; i <= attempts; i++ {
@@ -59,4 +59,3 @@ func InitPool(ctx context.Context, dsn string, o PoolOpts, logger logger.Logger)
 	}
 	return nil, fmt.Errorf("ping db: unexpected state")
 }
-

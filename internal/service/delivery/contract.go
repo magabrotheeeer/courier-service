@@ -28,7 +28,7 @@ type courierRepository interface {
 }
 
 type deliveryTimeFactory interface {
-	For(t models.TransportType) (DeliveryTime)
+	For(t models.TransportType) DeliveryTime
 }
 
 type DeliveryTime interface {

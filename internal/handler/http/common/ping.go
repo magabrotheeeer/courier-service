@@ -7,5 +7,5 @@ import (
 )
 
 func Ping(w http.ResponseWriter, r *http.Request) {
-	response.WriteText(w, http.StatusOK, "message", "pong")
+	_ = response.WriteText(w, http.StatusOK, "message", "pong")
 }

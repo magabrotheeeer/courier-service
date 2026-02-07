@@ -34,7 +34,9 @@ func (dh *DeliveryHandler) DeliveryAssign(w http.ResponseWriter, r *http.Request
 	}
 
 	dh.logger.Info("assign courier: ok")
-	response.WriteData(w, http.StatusOK, dtodelivery.ToDeliveryResponseAssign(res))
+	if err = response.WriteData(w, http.StatusOK, dtodelivery.ToDeliveryResponseAssign(res)); err != nil {
+		dh.logger.Warn("error", err)
+	}
 }
 
 func (dh *DeliveryHandler) DeliveryUnassign(w http.ResponseWriter, r *http.Request) {
@@ -44,7 +46,7 @@ func (dh *DeliveryHandler) DeliveryUnassign(w http.ResponseWriter, r *http.Reque
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
-	
+
 	res, err := dh.ds.DeliveryUnassign(r.Context(), req.OrderID)
 	if err != nil {
 		dh.logger.Warn("delivery unassign", "error", err)
@@ -53,5 +55,7 @@ func (dh *DeliveryHandler) DeliveryUnassign(w http.ResponseWriter, r *http.Reque
 	}
 
 	dh.logger.Info("unassign courier: ok")
-	response.WriteData(w, http.StatusOK, dtodelivery.ToDeliveryResponseUnassign(*res))
+	if err = response.WriteData(w, http.StatusOK, dtodelivery.ToDeliveryResponseUnassign(*res)); err != nil {
+		dh.logger.Warn("error", err)
+	}
 }

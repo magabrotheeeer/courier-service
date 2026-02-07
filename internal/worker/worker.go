@@ -24,7 +24,9 @@ func (w *Worker) Start(ctx context.Context) {
 	ticker := time.NewTicker(w.interval)
 	defer ticker.Stop()
 
-	w.ogu.Process(ctx)
+	if err := w.ogu.Process(ctx); err != nil {
+		w.logger.Warn("orders worker: ", "error", err)
+	}
 
 	for {
 		select {

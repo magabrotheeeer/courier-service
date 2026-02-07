@@ -18,6 +18,7 @@ import (
 	deliveryrepo "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/repository/delivery"
 	couriersvc "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/service/courier"
 	deliverysvc "github.com/Avito-courses/course-go-avito-magabrotheeeer/internal/service/delivery"
+	"github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/rlimiter"
 	tx "github.com/Avito-courses/course-go-avito-magabrotheeeer/pkg/txmanager"
 )
 
@@ -41,8 +42,9 @@ func Wire(pg *PG) (*App, error) {
 
 	ch := courierhandler.New(cs, logger)
 	dh := deliveryhandler.New(ds, logger)
+	rateLimiter := rlimiter.NewTokenBucket(5, 5)
 
-	r := routeshttp.RegisterRoutes(ch, dh, logger, httpMetrics)
+	r := routeshttp.RegisterRoutes(ch, dh, logger, httpMetrics, rateLimiter)
 
 	return &App{Router: r}, nil
 }

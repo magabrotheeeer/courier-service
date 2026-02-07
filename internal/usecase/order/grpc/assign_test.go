@@ -47,7 +47,7 @@ func TestOrderGRPCUsecase_Process(t *testing.T) {
 				{OrderID: "o1", CreatedAt: base.Add(1 * time.Second)},
 				{OrderID: "o2", CreatedAt: base.Add(2 * time.Second)},
 			},
-			dsResults: map[string]error{"o1": nil, "o2": nil},
+			dsResults:  map[string]error{"o1": nil, "o2": nil},
 			wantCursor: base.Add(2*time.Second + time.Nanosecond),
 		},
 		{

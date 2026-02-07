@@ -21,7 +21,8 @@ func TestWriteData_JSONAndStatus(t *testing.T) {
 	w := httptest.NewRecorder()
 	in := payload{ID: 42, Name: "Alice"}
 
-	WriteData(w, http.StatusCreated, in)
+	err := WriteData(w, http.StatusCreated, in)
+	require.NoError(t, err)
 
 	assert.Equal(t, http.StatusCreated, w.Code)
 	assert.Equal(t, "application/json", w.Header().Get("Content-Type"))
@@ -35,7 +36,8 @@ func TestWriteText_JSONMapAndStatus(t *testing.T) {
 	t.Parallel()
 
 	w := httptest.NewRecorder()
-	WriteText(w, http.StatusOK, "message", "pong")
+	err := WriteText(w, http.StatusOK, "message", "pong")
+	require.NoError(t, err)
 
 	assert.Equal(t, http.StatusOK, w.Code)
 	assert.Equal(t, "application/json", w.Header().Get("Content-Type"))
@@ -50,7 +52,8 @@ func TestWriteText_ArbitraryValue(t *testing.T) {
 	t.Parallel()
 
 	w := httptest.NewRecorder()
-	WriteText(w, http.StatusAccepted, "ok", true)
+	err := WriteText(w, http.StatusAccepted, "ok", true)
+	require.NoError(t, err)
 
 	assert.Equal(t, http.StatusAccepted, w.Code)
 

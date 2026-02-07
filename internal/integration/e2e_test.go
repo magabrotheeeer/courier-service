@@ -85,7 +85,6 @@ func Test_E2E_Courier_and_Delivery(t *testing.T) {
 	assert.Equal(t, "scooter", assign.Transport)
 	assert.WithinDuration(t, time.Now().UTC().Add(15*time.Minute), assign.DeliveryDeadline, 5*time.Second)
 
-
 	// 5) Unassign delivery
 	unassignReq := dtodelivery.DeliveryRequst{OrderID: "order-1"}
 	unBody, _ := json.Marshal(unassignReq)
